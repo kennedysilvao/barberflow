@@ -68,3 +68,80 @@ export function formatLocalDate(value: string): string {
 export function formatInstantDate(value: string): string {
   return dateOnly.format(new Date(value));
 }
+
+// ---------------------------------------------------------------- datas "locais" da barbearia
+// A API trabalha com datas ("2027-01-10") e horários ("09:00") na hora local da
+// barbearia, sem fuso. As funções abaixo tratam essas strings como datas de
+// calendário (em UTC internamente), sem conversão de fuso do navegador.
+
+/** Data de hoje no navegador, "yyyy-mm-dd". */
+export function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function isoToUtc(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d!));
+}
+
+export function addDaysIso(iso: string, days: number): string {
+  const d = isoToUtc(iso);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Dia da semana ISO: 1 = segunda … 7 = domingo. */
+export function isoWeekday(iso: string): number {
+  const day = isoToUtc(iso).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+const dayChip = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const weekdayShort = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" });
+
+/** "seg., 14 de dez." */
+export function formatDayShort(iso: string): string {
+  return dayChip.format(isoToUtc(iso));
+}
+
+/** "segunda-feira, 14 de dezembro" */
+export function formatDayLong(iso: string): string {
+  return longDay.format(isoToUtc(iso));
+}
+
+/** "seg" */
+export function formatWeekdayShort(iso: string): string {
+  return weekdayShort.format(isoToUtc(iso)).replace(".", "");
+}
+
+/** Dia do mês ("14"). */
+export function dayOfMonth(iso: string): string {
+  return String(isoToUtc(iso).getUTCDate());
+}
+
+/** "2027-01-10T09:00:00" → "2027-01-10". */
+export function datePart(localDateTime: string): string {
+  return localDateTime.slice(0, 10);
+}
+
+/** "2027-01-10T09:00:00" → "09:00". */
+export function timePart(localDateTime: string): string {
+  return localDateTime.slice(11, 16);
+}
+
+/** "09:30" → minutos desde a meia-noite. */
+export function toMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h! * 60 + m!;
+}
+
+/** Máscara de telefone enquanto digita: "11988887777" → "(11) 98888-7777". */
+export function maskPhone(value: string): string {
+  const d = value.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : "";
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, Building2, CalendarDays, Check, Scissors, Tag, Users } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { TodayCard } from "@/components/appointments/today-card";
+import { PublicLinkCard } from "@/components/booking/public-link-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { can, useMe } from "@/lib/auth";
@@ -30,14 +32,7 @@ export default function HomePage() {
     return (
       <div className="max-w-4xl">
         <PageHeader title={`Olá, ${firstName}`} description={`Bem-vindo(a) ao painel da ${me?.tenant?.tradeName}.`} />
-        <Card>
-          <CardHeader>
-            <CardTitle>Sua agenda chega em breve</CardTitle>
-            <CardDescription>
-              Assim que a agenda for liberada, seus atendimentos do dia aparecerão aqui.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <TodayCard />
       </div>
     );
   }
@@ -78,14 +73,16 @@ function OwnerHome({ firstName, slug }: { firstName?: string; slug?: string }) {
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
-    <div className="max-w-4xl">
-      <PageHeader title={`Olá, ${firstName}`} description="Vamos deixar sua barbearia pronta para receber agendamentos." />
+    <div className="max-w-4xl space-y-6">
+      <PageHeader title={`Olá, ${firstName}`} description={loaded && doneCount === steps.length
+        ? "Sua barbearia está pronta para receber agendamentos." : "Vamos deixar sua barbearia pronta para receber agendamentos."} />
+      <TodayCard />
+      {slug && <PublicLinkCard slug={slug} />}
       <Card>
         <CardHeader>
           <CardTitle>Primeiros passos</CardTitle>
           <CardDescription>
-            {loaded ? `${doneCount} de ${steps.length} concluídos. ` : ""}
-            A página de agendamento online chega na próxima fase.
+            {loaded ? `${doneCount} de ${steps.length} concluídos.` : ""}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">
@@ -95,7 +92,7 @@ function OwnerHome({ firstName, slug }: { firstName?: string; slug?: string }) {
             </span>
             <div className="flex-1">
               <p className="text-sm font-medium">Conta criada</p>
-              <p className="text-sm text-muted-foreground">Sua barbearia já tem um endereço: /b/{slug}</p>
+              <p className="text-sm text-muted-foreground">Sua página de agendamento: /b/{slug}</p>
             </div>
           </div>
           {steps.map(({ icon: Icon, title, description, href, done }) => (

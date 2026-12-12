@@ -24,8 +24,8 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Início", href: "/app", icon: LayoutDashboard },
-  { label: "Agenda", href: "/app/agenda", icon: CalendarDays, permission: "APPOINTMENTS_OWN", soon: true },
-  { label: "Clientes", href: "/app/clientes", icon: UserRound, permission: "CUSTOMERS_VIEW", soon: true },
+  { label: "Agenda", href: "/app/agenda", icon: CalendarDays, permission: "APPOINTMENTS_OWN" },
+  { label: "Clientes", href: "/app/clientes", icon: UserRound, permission: "CUSTOMERS_MANAGE" },
   { label: "Barbeiros", href: "/app/barbeiros", icon: Scissors, permission: "BARBERS_MANAGE" },
   { label: "Serviços", href: "/app/servicos", icon: Tag, permission: "SERVICES_MANAGE" },
   { label: "Equipe", href: "/app/equipe", icon: Users, permission: "TEAM_VIEW" },

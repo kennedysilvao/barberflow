@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { PublicLinkCard } from "@/components/booking/public-link-card";
 import { ImageUpload } from "@/components/media/image-upload";
 import { FormField } from "@/components/form/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -112,6 +113,7 @@ export default function BarbershopPage() {
         <Skeleton className="h-96 w-full" />
       ) : (
         <div className="space-y-6">
+          {tenant && <PublicLinkCard slug={tenant.slug} />}
           <Card>
             <CardHeader>
               <CardTitle>Logo</CardTitle>
