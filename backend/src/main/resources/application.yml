@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: barberflow
+  # Em desenvolvimento local o backend lê o .env da raiz do repositório.
+  config:
+    import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
+  # A autenticação é própria (LoginService); não criar usuário padrão em memória.
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
+  # Usuário de RUNTIME: não é dono das tabelas -> sujeito ao Row Level Security.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/barberflow}
+    username: ${DB_APP_USER:${POSTGRES_APP_USER:barberflow_app}}
+    password: ${DB_APP_PASSWORD:${POSTGRES_APP_PASSWORD:}}
+    hikari:
+      maximum-pool-size: 10
+
+  # Usuário DONO do schema: usado somente pelo Flyway para aplicar migrations.
+  flyway:
+    url: ${spring.datasource.url}
+    user: ${DB_OWNER_USER:${POSTGRES_USER:barberflow_owner}}
+    password: ${DB_OWNER_PASSWORD:${POSTGRES_PASSWORD:}}
+    placeholders:
+      app_role: ${spring.datasource.username}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  session:
+    jdbc:
+      initialize-schema: never
+
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+server:
+  # Confia em X-Forwarded-* vindos de proxies internos (Next.js, load balancer).
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: BF_SESSION
+        http-only: true
+        secure: ${APP_COOKIE_SECURE:true}
+        same-site: lax
+        path: /
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+    path: /api/docs/openapi
+  swagger-ui:
+    enabled: false
+    path: /api/docs/ui
+
+app:
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:3000}
+  mail:
+    from: ${MAIL_FROM:BarberFlow <nao-responda@barberflow.local>}
+  security:
+    login:
+      # Falhas permitidas por e-mail (existente ou não) dentro da janela.
+      max-failures-per-email: 5
+      # Falhas permitidas por IP dentro da janela.
+      max-failures-per-ip: 30
+      window: 15m
+      # Bloqueio persistido no banco após N falhas consecutivas na conta.
+      lockout-threshold: 10
+      lockout-duration: 15m
+    password-reset:
+      token-ttl: 30m
+      max-requests-per-email: 3
+      window: 1h
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+logging:
+  structured:
+    format:
+      console: ecs
