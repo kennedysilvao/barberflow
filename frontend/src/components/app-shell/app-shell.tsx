@@ -128,7 +128,7 @@ function UserMenu({ me }: { me: Me }) {
   );
 }
 
-function ShellSkeleton() {
+export function ShellSkeleton() {
   return (
     <div className="flex min-h-svh" aria-busy="true" aria-label="Carregando">
       <div className="hidden w-64 bg-sidebar lg:block" />

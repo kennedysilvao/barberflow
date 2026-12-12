@@ -23,6 +23,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface RequestOptions {
   method?: Method;
+  /** Objeto serializado como JSON, ou FormData (upload de arquivo). */
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -62,14 +63,17 @@ export async function api<T = void>(path: string, options: RequestOptions = {}):
     await refreshCsrfToken();
   }
 
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
+
   const send = () => {
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+    // Para FormData o navegador define o Content-Type com o boundary.
+    if (options.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
     if (mutating) headers[CSRF_HEADER] = readCookie(CSRF_COOKIE) ?? "";
     return fetch(`/api${path}`, {
       method,
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       credentials: "same-origin",
       cache: "no-store",
       signal: options.signal,
@@ -95,4 +99,11 @@ export async function api<T = void>(path: string, options: RequestOptions = {}):
   if (res.status === 204 || res.status === 202) return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Envia um arquivo (campo "file") como multipart/form-data. */
+export function apiUpload<T>(path: string, file: File, method: Method = "PUT"): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return api<T>(path, { method, body: form });
 }
