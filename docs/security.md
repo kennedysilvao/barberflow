@@ -21,6 +21,17 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Auditoria | `audit_logs`: cadastro de barbearia, login, troca/redefinição de senha, alteração de dados da barbearia |
 | Banco | Usuário de runtime sem privilégios de dono nem `BYPASSRLS` |
 
+## Implementado (Fase 2)
+
+| Área | Medida |
+|---|---|
+| Upload de imagens | Limite de 5 MB por arquivo (413 acima disso). Tipo identificado pela **assinatura do arquivo**, não pela extensão ou pelo `Content-Type` enviado: só PNG e JPEG. Dimensões lidas antes de decodificar (até 8000 px e 40 megapixels, contra "bombas" de descompressão). A imagem é redimensionada e **re-codificada**: metadados EXIF (inclusive GPS) e conteúdo anexado ao arquivo são descartados |
+| Entrega de imagens | Só para membros da barbearia dona (404 para as demais). `Content-Security-Policy: default-src 'none'; sandbox` e `nosniff` |
+| Convites | Token de 256 bits, uso único, 7 dias, só o hash SHA-256 no banco. O convidado define a própria senha (mesma política) e aceita os termos. Reenvio invalida o link anterior |
+| Permissões | O proprietário não pode ser alterado nem desativado pela equipe. Desativar um membro encerra a sessão dele na próxima requisição |
+| Integridade entre barbearias | FKs compostas impedem, no banco, ligar barbeiro, serviço, foto ou convite de outra barbearia. Cada endpoint novo tem teste cross-tenant (404/422) |
+| Auditoria | Cadastro e alteração de barbeiros, serviços, jornadas, folgas, convites, perfis da equipe, logo e configurações |
+
 ## Pendências conhecidas
 
 | Item | Fase | Observação |
@@ -38,6 +49,8 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Dado | Finalidade | Base legal sugerida |
 |---|---|---|
 | Nome, e-mail e senha (hash) de usuários das barbearias | Acesso ao sistema | Execução de contrato |
+| Nome, telefone e foto de barbeiros | Gestão da equipe e futura agenda | Execução de contrato / legítimo interesse |
+| E-mail de pessoas convidadas | Envio do convite | Procedimentos preliminares a contrato |
 | Dados cadastrais da barbearia (podem incluir dados do titular, se MEI) | Prestação do serviço | Execução de contrato |
 | ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
 

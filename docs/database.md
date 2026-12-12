@@ -16,7 +16,8 @@ O usuário de aplicação é criado por `infrastructure/postgres/init/01-app-rol
 - PK `uuid` gerado na aplicação (**UUID v7**, ordenável no tempo e seguro para expor).
 - `created_at`, `updated_at` (`timestamptz`, UTC) e `version` (lock otimista).
 - Textos normalizados: e-mail e slug em minúsculas, garantido por CHECK. CNPJ e CEP só com dígitos.
-- Valores monetários (próximas fases) em centavos (`integer`).
+- Valores monetários em centavos (`integer`).
+- Horários semanais em `time` (fuso da barbearia), dia da semana ISO (1 = segunda … 7 = domingo). Folgas em `timestamptz`.
 
 ## Tabelas (Fase 1)
 
@@ -29,6 +30,21 @@ O usuário de aplicação é criado por `infrastructure/postgres/init/01-app-rol
 | `password_reset_tokens` | não (do usuário) | Apenas o **hash SHA-256** do token, uso único, expiração |
 | `audit_logs` | sim (`tenant_id` nulo = evento da plataforma) | Eventos administrativos, sem dados sensíveis |
 | `spring_session`, `spring_session_attributes` | não | Sessões HTTP |
+
+## Tabelas (Fase 2, migration V2)
+
+Todas com RLS e FKs compostas `(tenant_id, x_id)`.
+
+| Tabela | Descrição |
+|---|---|
+| `media_files` | Imagens já processadas (PNG/JPEG, até 2 MB e 2048 px por CHECK). `tenants.logo_media_id` substituiu `logo_url` |
+| `barbers` | Nome, telefone (`55` + DDD + número, CHECK), foto, status. `tenant_user_id` opcional e único liga o barbeiro a um acesso |
+| `services` | Nome único por barbearia (sem diferenciar maiúsculas), preço em centavos, duração de 5 a 480 min em múltiplos de 5, status |
+| `barber_services` | Serviços que cada barbeiro realiza |
+| `business_hours` | Horário de funcionamento: um registro por dia aberto |
+| `barber_working_hours` / `barber_breaks` | Jornada por dia e intervalos (almoço etc.) |
+| `barber_time_off` | Folgas e bloqueios (`starts_at` < `ends_at`, motivo opcional) |
+| `team_invitations` | Convites: e-mail, perfil, barbeiro a vincular, **hash** do token, expiração, aceite. Um convite pendente por e-mail e barbearia |
 
 ## Row Level Security
 
@@ -43,4 +59,4 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## Modelo planejado (próximas fases)
 
-`barbers`, `services`, `barber_services`, `business_hours`, `barber_working_hours`, `barber_breaks`, `barber_time_off`, `customers`, `appointments` (com *exclusion constraint* `btree_gist` contra conflito de horário), `appointment_status_history`, `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `notification_preferences`, `notification_outbox`, `subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.
+`customers`, `appointments` (com *exclusion constraint* `btree_gist` contra conflito de horário), `appointment_status_history`, `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `notification_preferences`, `notification_outbox`, `subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.

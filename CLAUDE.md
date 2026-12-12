@@ -21,3 +21,4 @@ SaaS multiempresa de gestão de barbearias. Leia `PROGRESS.md` (fase atual) e `d
 - Frontend: `cd frontend && npx tsc --noEmit && npm run lint && npm run build`.
 - Infra local: `docker compose up -d`; stack completa: `docker compose --profile app up -d --build`.
 - O frontend usa Next.js 16, que tem mudanças incompatíveis: consulte `frontend/node_modules/next/dist/docs/` (ex.: `middleware` agora é `proxy.ts`).
+- Com `cacheComponents`, resolva `params` de rotas dinâmicas e use `usePathname` em layouts **dentro de `<Suspense>`**, senão o build falha.

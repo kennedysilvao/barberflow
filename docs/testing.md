@@ -25,6 +25,18 @@ Os testes de integração **não** usam H2. Eles rodam contra PostgreSQL real, c
 | `ArchitectureTest` (6) | Entidades com tenant ou marcadas `@GlobalEntity`; acesso de sistema só com `@SystemAccess`; sem SQL nativo em repositórios; controllers sem repositórios; `shared` sem dependência de domínio; sem ciclos |
 | `PolicyUnitTest` (15) | Política de senha, slug, matriz de permissões, bloqueio de conta |
 
+## Cobertura (Fase 2): 122 testes
+
+| Classe | O que comprova |
+|---|---|
+| `BarberIntegrationTest` (8) | Cadastro com telefone normalizado; jornada inicial copiada do funcionamento; jornada com intervalos; folgas no fuso da barbearia; foto (re-codificada, EXIF removido); permissões |
+| `ServiceIntegrationTest` (5) | Cadastro, nome duplicado sem diferenciar maiúsculas, duração inválida, vínculo com barbeiros, desativação |
+| `ScheduleIntegrationTest` (8) | Horário de funcionamento, jornada e intervalos válidos/inválidos, folgas, permissões |
+| `TeamIntegrationTest` (9) | Convite por e-mail, prévia, aceite com senha própria, uso único, expiração, reenvio, cancelamento, proprietário imutável, desativação encerra a sessão |
+| `TenantSettingsIntegrationTest` (5) | Fuso e regras; permissão do gerente sobre barbeiros vale na hora; logo; arquivo grande (413) e não-imagem (422) |
+| `CrossTenantEndpointsIntegrationTest` (4) | Todos os endpoints novos com IDs de outra barbearia → 404/422 |
+| `WeeklySchedulesTest` (4), `PhonesTest` (12), `ImageProcessorTest` (5) | Validação de grade semanal, normalização de telefone, processamento de imagem |
+
 ## Validação ponta a ponta
 
-A cada fase, o fluxo principal também é exercitado contra a stack em containers (`docker compose --profile app up`), passando pelo proxy do Next.js: cadastro, sessão, CSRF, edição, recuperação de senha via Mailpit e logout.
+A cada fase, o fluxo principal também é exercitado contra a stack em containers (`docker compose --profile app up`), passando pelo proxy do Next.js: cadastro, sessão, CSRF, edição, recuperação de senha via Mailpit e logout. Na Fase 2: logo por multipart pelo proxy, barbeiros, jornadas, folgas, serviços, convites recebidos no Mailpit e aceitos, permissões de gerente e barbeiro, isolamento entre duas barbearias e carregamento de todas as páginas.

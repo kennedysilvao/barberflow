@@ -20,8 +20,15 @@ Pacotes por domínio em `br.com.barberflow`:
 | `tenant` | Barbearia (tenant) e suas configurações |
 | `user` | Usuários e vínculos com barbearias (`tenant_users`) |
 | `audit` | Registro de eventos administrativos |
+| `media` | Imagens (logo, fotos): validação, redimensionamento e armazenamento |
+| `barber` | Barbeiros (podem existir sem acesso ao sistema) |
+| `catalog` | Serviços e vínculo barbeiro × serviço |
+| `schedule` | Horário de funcionamento, jornada, intervalos e folgas |
+| `team` | Equipe com acesso ao sistema e convites |
 
-Próximas fases adicionam `barber`, `catalog` (serviços), `customer`, `appointment`, `scheduling`, `notification`, `whatsapp`, `dashboard`, `subscription` e `platformadmin`.
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+
+Próximas fases adicionam `customer`, `appointment`, `notification`, `whatsapp`, `dashboard`, `subscription` e `platformadmin`.
 
 As regras ficam em `ArchitectureTest` (ArchUnit): sem ciclos entre módulos, controllers sem acesso direto a repositórios, `shared` independente do domínio.
 
@@ -31,7 +38,7 @@ O isolamento tem três camadas independentes. Cada uma, sozinha, já impede o va
 
 1. **Hibernate `@TenantId`.** Toda entidade de barbearia estende `TenantScopedEntity`. O Hibernate adiciona `tenant_id = :atual` em todo SELECT/UPDATE/DELETE, inclusive na busca por ID, e preenche o campo no INSERT. Gravar uma linha com tenant diferente do atual gera exceção.
 2. **Row Level Security (PostgreSQL).** A aplicação conecta com `barberflow_app`, que **não é dono** das tabelas e não tem `BYPASSRLS`. No início de cada transação, `TenantAwareJpaTransactionManager` executa `set_config('app.tenant_id', …, true)`, e as políticas filtram e validam cada linha. O valor vale só dentro da transação, então não vaza entre requisições que reutilizam a conexão.
-3. **Integridade.** Restrições `UNIQUE (tenant_id, id)` preparam FKs compostas entre entidades do tenant, que serão usadas a partir da Fase 2.
+3. **Integridade.** Restrições `UNIQUE (tenant_id, id)` e FKs compostas `(tenant_id, x_id)` entre entidades do tenant: o banco recusa, por exemplo, vincular um serviço de uma barbearia a um barbeiro de outra.
 
 ### De onde vem o tenant
 
@@ -53,13 +60,30 @@ Um ID de outra barbearia resulta em **404**, sem revelar se o recurso existe.
 
 Os perfis do MVP são fixos. Manter a matriz no código a deixa versionada, revisável e coberta por teste (`PolicyUnitTest.permissionMatrix`). Tabelas editáveis só fazem sentido quando houver perfis customizáveis por barbearia. A estrutura `tenant_users.role` permite essa evolução sem quebra.
 
+### Decisão: equipe entra por convite
+
+O proprietário não define a senha de outra pessoa. Ele envia um convite por e-mail (token de 256 bits, uso único, válido por 7 dias, só o hash é guardado) e o convidado cria a própria senha e aceita os termos. Um e-mail que já tem conta no BarberFlow não pode ser convidado enquanto não existir troca de barbearia ativa na interface (o modelo de dados já permite várias barbearias por usuário).
+
+### Decisão: permissões configuráveis
+
+`SCHEDULE_MANAGE` foi removida: a jornada é parte do cadastro do barbeiro (`BARBERS_MANAGE`) e o horário de funcionamento é configuração da barbearia (`TENANT_SETTINGS_MANAGE`). O gerente perde `BARBERS_MANAGE` quando a barbearia desliga essa opção nas configurações (`Permission.resolve`). A mudança vale na próxima requisição.
+
+### Decisão: desativar em vez de excluir
+
+Barbeiros e serviços só são desativados. Assim, agendamentos e histórico (Fase 3) continuam íntegros.
+
+### Decisão: imagens no banco
+
+Logos e fotos ficam em `media_files` (bytea, no máximo 512 px e algumas dezenas de KB), sob RLS como o resto. Evita um serviço de armazenamento externo no MVP. A migração para armazenamento de objetos fica isolada no módulo `media`.
+
 ### Decisão: Spring Modulith não foi adotado
 
 Na data da Fase 1, o Initializr oferecia apenas versão milestone compatível com o Boot 4.2. As mesmas garantias estruturais vêm de testes ArchUnit.
 
 ## Frontend
 
-- App Router com grupos `(auth)` (login, cadastro, recuperação) e `(app)/app` (painel).
+- App Router com grupos `(auth)` (login, cadastro, recuperação, aceite de convite) e `(app)/app` (painel: barbearia, barbeiros, serviços, equipe, configurações).
+- Com `cacheComponents`, `params` de rotas dinâmicas e `usePathname` no layout precisam ficar dentro de `<Suspense>`.
 - `src/proxy.ts` faz um redirecionamento *otimista* para o login quando não há cookie. A verificação real é sempre do backend.
 - Estado de servidor com TanStack Query. Formulários com React Hook Form e Zod, com regras espelhadas do backend (que sempre valida de novo).
 - Identidade visual: neutros com destaque dourado discreto (`--gold`), sidebar escura.

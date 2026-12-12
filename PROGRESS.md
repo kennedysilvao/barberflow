@@ -4,8 +4,8 @@
 |---|---|---|
 | 0. Ambiente | ✅ Concluída | 2026-12-12 |
 | 1. Fundação | ✅ Concluída | 2026-12-12 |
-| 2. Gestão da barbearia | ⏳ Aguardando autorização | |
-| 3. Agendamentos | — | |
+| 2. Gestão da barbearia | ✅ Concluída | 2026-12-12 |
+| 3. Agendamentos | ⏳ Aguardando autorização | |
 | 4. WhatsApp | — | |
 | 5. Dashboard | — | |
 | 6. Administração SaaS | — | |
@@ -39,7 +39,34 @@
 - SMTP de produção.
 - Cadastro de SUPER_ADMIN é manual (SQL) até a Fase 6.
 
+## Fase 2 — Gestão da barbearia (2026-12-12)
+
+**Entregue**
+- Flyway V2: `media_files`, `barbers`, `services`, `barber_services`, `business_hours`, `barber_working_hours`, `barber_breaks`, `barber_time_off`, `team_invitations`; logo da barbearia como imagem própria. Todas com RLS e FKs compostas.
+- Novos módulos no backend: `media`, `barber`, `catalog`, `schedule`, `team`.
+- Barbearia: logo, fuso horário, intervalo dos horários, regras de agendamento, horário de funcionamento, permissão configurável do gerente sobre barbeiros.
+- Barbeiros: cadastro, foto, telefone normalizado, ativação/desativação, jornada semanal com intervalos (inicia igual ao funcionamento), folgas e bloqueios, serviços realizados, vínculo opcional com um acesso.
+- Serviços: nome, descrição, preço, duração, barbeiros que realizam, ativação/desativação.
+- Equipe: convite por e-mail com aceite em `/convite`, reenvio, cancelamento, troca de perfil, desativação de acesso.
+- Frontend: telas Barbeiros (lista e detalhe com abas), Serviços, Equipe, Configurações, logo em Barbearia; início do painel com os passos de configuração.
+
+**Testes:** 122 testes no backend (61 novos), todos passando. Frontend: typecheck, lint e build sem erros. Ponta a ponta contra a stack em containers: 52 verificações, todas OK (inclui upload multipart pelo proxy, e-mail de convite no Mailpit e isolamento entre duas barbearias).
+
+**Problemas encontrados e resolvidos**
+- Next.js 16 com `cacheComponents`: `params` da rota dinâmica e `usePathname` no layout precisam de `<Suspense>` (o build falhava).
+- Upload acima do limite: o Tomcat descarta corpos muito grandes antes da resposta; o limite (5 MB) gera 413 `FILE_TOO_LARGE` com mensagem própria.
+- Script de validação no Git Bash corrompia acentos ao passar JSON como argumento; o corpo passou a ir por stdin (problema do script, não da aplicação).
+
+**Pendências**
+- As mesmas da Fase 1 (X-Forwarded-For no deploy, rate limit distribuído, textos jurídicos, SMTP de produção, SUPER_ADMIN manual).
+- Usuário em várias barbearias: o banco permite, mas falta a troca de barbearia na interface; por isso um e-mail com conta existente não pode ser convidado.
+- Verificação visual manual das telas no navegador (as validações automáticas cobrem API, build e carregamento das páginas).
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
 - Outbox de notificações no PostgreSQL, sem Redis no MVP (Fase 4).
+- Equipe entra por convite; ninguém define a senha de outra pessoa.
+- `SCHEDULE_MANAGE` removida: jornada é parte de `BARBERS_MANAGE`; funcionamento é `TENANT_SETTINGS_MANAGE`.
+- Barbeiros e serviços são desativados, nunca excluídos (preserva o histórico da Fase 3).
+- Imagens processadas e guardadas no PostgreSQL (`media_files`) no MVP.
