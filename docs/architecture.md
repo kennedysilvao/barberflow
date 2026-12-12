@@ -25,10 +25,13 @@ Pacotes por domínio em `br.com.barberflow`:
 | `catalog` | Serviços e vínculo barbeiro × serviço |
 | `schedule` | Horário de funcionamento, jornada, intervalos e folgas |
 | `team` | Equipe com acesso ao sistema e convites |
+| `customer` | Clientes da barbearia e consentimento de WhatsApp |
+| `appointment` | Agendamentos, disponibilidade, status e histórico |
+| `booking` | Página pública de agendamento (sem login) |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
-Próximas fases adicionam `customer`, `appointment`, `notification`, `whatsapp`, `dashboard`, `subscription` e `platformadmin`.
+Próximas fases adicionam `notification`, `whatsapp`, `dashboard`, `subscription` e `platformadmin`.
 
 As regras ficam em `ArchitectureTest` (ArchUnit): sem ciclos entre módulos, controllers sem acesso direto a repositórios, `shared` independente do domínio.
 
@@ -79,6 +82,17 @@ Logos e fotos ficam em `media_files` (bytea, no máximo 512 px e algumas dezenas
 ### Decisão: Spring Modulith não foi adotado
 
 Na data da Fase 1, o Initializr oferecia apenas versão milestone compatível com o Boot 4.2. As mesmas garantias estruturais vêm de testes ArchUnit.
+
+### Agendamentos: disponibilidade e concorrência
+
+- **Disponibilidade** = funcionamento ∩ jornada − intervalos − folgas − agendamentos que ocupam horário. Os horários oferecidos seguem uma grade a partir da meia-noite com o intervalo configurado. A equipe pode marcar em qualquer múltiplo de 5 min e sem antecedência mínima; o cliente, só na grade e respeitando antecedência e limite de dias.
+- **Corrida entre duas reservas:** a transação trava as linhas dos barbeiros envolvidos (`SELECT … FOR UPDATE`, sempre em ordem de ID para não gerar deadlock) antes de verificar e gravar. A *exclusion constraint* no banco é a última garantia: se algo escapar, vira 409 `SLOT_UNAVAILABLE`. Testado com 8 requisições simultâneas para o mesmo horário: exatamente uma é aceita.
+- **Repetição de envio:** `idempotencyKey` única por barbearia devolve o mesmo agendamento em vez de duplicar.
+- O agendamento guarda cópia de nome, preço e duração do serviço: alterar o catálogo depois não muda o histórico.
+
+### Agendamento público
+
+`/b/{slug}` não tem sessão. `PublicTenantDirectory` (`@SystemAccess`) converte o slug em ID de barbearia ativa e todo o resto roda em `TenantTransactions.inTenant`, com as mesmas três camadas de isolamento. Para consultar ou cancelar, o cliente recebe um link `/agendamento#token`: o token fica no fragmento da URL (não vai para logs de servidor nem para o header `Referer`) e é enviado no corpo de um POST. `ManageTokenDirectory` encontra o agendamento pelo hash.
 
 ## Frontend
 

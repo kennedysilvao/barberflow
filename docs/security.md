@@ -32,15 +32,27 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Integridade entre barbearias | FKs compostas impedem, no banco, ligar barbeiro, serviço, foto ou convite de outra barbearia. Cada endpoint novo tem teste cross-tenant (404/422) |
 | Auditoria | Cadastro e alteração de barbeiros, serviços, jornadas, folgas, convites, perfis da equipe, logo e configurações |
 
+## Implementado (Fase 3)
+
+| Área | Medida |
+|---|---|
+| Rotas públicas | Barbearia identificada pelo slug **no servidor**. Limites por IP (navegação 300/5 min, consultas por token 30/10 min, reservas 10/h) e por telefone (5 reservas/h). Até 3 agendamentos online em aberto por cliente |
+| Link de gestão do cliente | Token de 256 bits; só o hash SHA-256 no banco; exibido uma única vez; trafega no fragmento da URL e no corpo de POST, nunca na query string |
+| Minimização | A página pública não expõe telefone de barbeiros nem imagens fora do logo e fotos de barbeiros ativos. Agendar online não sobrescreve o nome de um cliente já cadastrado (evita alterar dados de terceiros sabendo só o telefone) |
+| Consentimento de WhatsApp | Caixa opcional e desmarcada. Registra data e origem. Uma reserva sem a caixa marcada **não** revoga um consentimento anterior |
+| Permissões | `CUSTOMERS_VIEW` removida. O barbeiro vê só os próprios agendamentos, com nome, telefone e observações do cliente necessários ao atendimento; não acessa a lista de clientes nem cria agendamentos |
+| Integridade | Conflito de horário impedido no banco (*exclusion constraint*); FKs compostas para cliente, barbeiro e serviço; testes cross-tenant para todos os endpoints novos |
+| Auditoria | Cadastro e alteração de clientes; histórico próprio de cada agendamento (quem criou, remarcou, mudou status ou cancelou, e motivo) |
+
 ## Pendências conhecidas
 
 | Item | Fase | Observação |
 |---|---|---|
 | **X-Forwarded-For confiável** | 7 (deploy) | O proxy do Next.js repassa o IP do cliente ao backend, mas mantém um `X-Forwarded-For` enviado pelo próprio cliente. Em produção, o proxy reverso/load balancer **deve sobrescrever** esse header com o IP real (ver [deployment.md](deployment.md)). Sem isso, o limite por IP pode ser contornado. Os limites por e-mail e o bloqueio da conta não são afetados |
 | Limites em memória | 7 | O rate limiting vale por instância. Com várias instâncias, usar o backend distribuído do Bucket4j |
-| Rate limiting geral da API e das rotas públicas | 3 / 7 | |
+| Rate limiting geral da API autenticada | 7 | Rotas públicas já limitadas (Fase 3) |
 | Criptografia de credenciais da Meta (AES-GCM) | 4 | |
-| Consentimento de WhatsApp, retenção de dados, solicitação de exclusão (`data_deletion_requests`) | 3 / 7 | |
+| Retenção de dados, solicitação de exclusão (`data_deletion_requests`), revogação de consentimento pelo cliente | 4 / 7 | Consentimento já é registrado (Fase 3) |
 | Content-Security-Policy completa no frontend | 7 | |
 | Termos de uso e política de privacidade (textos jurídicos) | 7 | Hoje o aceite é registrado no cadastro, mas os textos ainda não existem |
 
@@ -52,6 +64,10 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Nome, telefone e foto de barbeiros | Gestão da equipe e futura agenda | Execução de contrato / legítimo interesse |
 | E-mail de pessoas convidadas | Envio do convite | Procedimentos preliminares a contrato |
 | Dados cadastrais da barbearia (podem incluir dados do titular, se MEI) | Prestação do serviço | Execução de contrato |
+| Nome, telefone, e-mail, nascimento e observações de clientes | Agendamento e atendimento | Execução de contrato / procedimentos preliminares |
+| Consentimento de WhatsApp (data e origem) | Comprovar o consentimento para mensagens | Consentimento |
+| Histórico de agendamentos | Agenda e histórico do cliente | Execução de contrato / legítimo interesse |
+| IP e telefone (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |
 | ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
 
 > A definição final das bases legais e da política de retenção deve ser validada por um profissional jurídico antes do lançamento.

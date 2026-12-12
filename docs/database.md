@@ -46,6 +46,26 @@ Todas com RLS e FKs compostas `(tenant_id, x_id)`.
 | `barber_time_off` | Folgas e bloqueios (`starts_at` < `ends_at`, motivo opcional) |
 | `team_invitations` | Convites: e-mail, perfil, barbeiro a vincular, **hash** do token, expiração, aceite. Um convite pendente por e-mail e barbearia |
 
+## Tabelas (Fase 3, migration V3)
+
+Todas com RLS e FKs compostas. A migration cria a extensão `btree_gist` (extensão *trusted*: o dono do banco pode criá-la sem superusuário).
+
+| Tabela | Descrição |
+|---|---|
+| `customers` | Nome, telefone `55DDDNÚMERO` (CHECK, único por barbearia), e-mail em minúsculas, nascimento, observações. Consentimento de WhatsApp: `whatsapp_opt_in`, data e origem (`ONLINE_BOOKING` ou `STAFF`), com CHECK de consistência |
+| `appointments` | Cliente, barbeiro, serviço, início/fim (`timestamptz`), **cópia** de nome, preço e duração do serviço no momento do agendamento, status, origem (`STAFF`/`ONLINE`), observações, dados do cancelamento, `idempotency_key` (única por barbearia), `manage_token_hash` (SHA-256, único) |
+| `appointment_status_history` | Criação, mudanças de status, remarcações (horário e barbeiro anteriores) e edições, com quem fez (equipe ou cliente) e motivo |
+
+**Conflito de horário garantido pelo banco:**
+
+```sql
+EXCLUDE USING gist (tenant_id WITH =, barber_id WITH =,
+                    tstzrange(starts_at, ends_at, '[)') WITH &&)
+  WHERE (status IN ('PENDING', 'CONFIRMED', 'COMPLETED'))
+```
+
+Cancelados e faltas liberam o horário; concluídos continuam ocupando.
+
 ## Row Level Security
 
 Funções auxiliares: `app_current_tenant()` lê `app.tenant_id` e `app_is_system()` lê `app.system`. Política padrão:
@@ -59,4 +79,4 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## Modelo planejado (próximas fases)
 
-`customers`, `appointments` (com *exclusion constraint* `btree_gist` contra conflito de horário), `appointment_status_history`, `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `notification_preferences`, `notification_outbox`, `subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.
+`whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `notification_preferences`, `notification_outbox`, `subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.

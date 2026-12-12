@@ -74,3 +74,50 @@ Uploads usam `multipart/form-data` com a parte `file` (PNG ou JPEG, até 5 MB). 
 | GET / POST | `/api/team/invitations` | `TEAM_VIEW` / `TEAM_MANAGE` | Lista ou envia convites por e-mail |
 | POST | `/api/team/invitations/{id}/resend` | `TEAM_MANAGE` | Gera novo link e reenvia |
 | DELETE | `/api/team/invitations/{id}` | `TEAM_MANAGE` | Cancela o convite |
+
+## Endpoints (Fase 3)
+
+Datas e horas de agendamento trafegam como horário local da barbearia (`yyyy-MM-ddTHH:mm:ss`, sem fuso); o backend converte com o fuso configurado. Valores em centavos.
+
+| Método | Caminho | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/customers?q&page&size` | `CUSTOMERS_MANAGE` | Busca por nome ou, se `q` tiver só dígitos, por telefone. Resposta `{items, page, size, total}` (máx. 100 por página) |
+| POST / GET / PUT | `/api/customers`, `/api/customers/{id}` | `CUSTOMERS_MANAGE` | Cadastra, detalha ou altera (nome, telefone, e-mail, nascimento, observações, consentimento de WhatsApp) |
+| GET | `/api/customers/{id}/appointments` | `CUSTOMERS_MANAGE` | Histórico de atendimentos do cliente (até 200) |
+| GET | `/api/appointments?from&to&barberId` | `APPOINTMENTS_OWN` | Agenda do período (máx. 42 dias). Sem `APPOINTMENTS_MANAGE`, só os do próprio barbeiro |
+| GET | `/api/appointments/{id}` | `APPOINTMENTS_OWN` | Detalhe, histórico de status e observações do cliente |
+| GET | `/api/appointments/availability?serviceId&barberId&date&ignoreAppointmentId` | `APPOINTMENTS_MANAGE` | Horários livres (`barberId` opcional = qualquer profissional) |
+| POST | `/api/appointments` | `APPOINTMENTS_MANAGE` | Cria agendamento já confirmado. Aceita `idempotencyKey` |
+| PUT | `/api/appointments/{id}` | `APPOINTMENTS_MANAGE` | Remarca (data, hora, barbeiro, serviço) ou altera observações |
+| POST | `/api/appointments/{id}/status` | `APPOINTMENTS_OWN` | Confirma, conclui, marca falta ou cancela (com motivo). Barbeiro só conclui ou marca falta nos próprios |
+
+Transições: `PENDING → CONFIRMED | CANCELLED`; `CONFIRMED → COMPLETED | NO_SHOW | CANCELLED`. Concluir e marcar falta só depois do início.
+
+### Rotas públicas (sem login)
+
+O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem do cliente.
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| GET | `/api/public/barbershops/{slug}` | Nome, logo, regras, serviços ativos e barbeiros ativos que os realizam (sem telefones) |
+| GET | `/api/public/barbershops/{slug}/availability?serviceId&barberId&date` | Horários livres, respeitando antecedência mínima e limite de dias |
+| GET | `/api/public/barbershops/{slug}/media/{id}` | Só o logo e fotos de barbeiros ativos |
+| POST | `/api/public/barbershops/{slug}/appointments` | Agenda sem conta (nome, telefone, consentimento opcional). Devolve o token de gestão **uma única vez** |
+| POST | `/api/public/appointments/lookup` | Consulta um agendamento pelo token (`{token}` no corpo) |
+| POST | `/api/public/appointments/cancel` | Cancela pelo token, dentro do prazo de cancelamento |
+
+### Códigos de erro novos
+
+| Código | HTTP | Quando |
+|---|---|---|
+| `CUSTOMER_PHONE_TAKEN` | 409 | Telefone já cadastrado na barbearia |
+| `SLOT_UNAVAILABLE` | 409 | Horário ocupado (inclusive em corrida entre duas requisições) |
+| `BARBER_UNAVAILABLE` | 409 | Fora da jornada, em intervalo ou folga |
+| `CUSTOMER_OVERLAP` | 409 | O cliente já tem atendimento nesse horário |
+| `DUPLICATE_REQUEST` | 409 | Mesma `idempotencyKey` com dados diferentes |
+| `INVALID_TIME`, `TOO_SOON`, `TOO_FAR` | 422 | Horário fora da grade, no passado/antecedência mínima, além do limite de dias |
+| `INVALID_SERVICE`, `INVALID_RANGE`, `INVALID_BIRTH_DATE` | 422 | Serviço inativo, período maior que 42 dias, data de nascimento inválida |
+| `INVALID_STATUS_TRANSITION`, `APPOINTMENT_CLOSED`, `APPOINTMENT_NOT_STARTED` | 422 | Regras de status |
+| `TOO_MANY_BOOKINGS` | 422 | Cliente já tem 3 agendamentos online em aberto |
+| `CANCELLATION_WINDOW_CLOSED` | 422 | Cancelamento pelo cliente fora do prazo |
+| `TOO_MANY_REQUESTS` | 429 | Limites das rotas públicas |

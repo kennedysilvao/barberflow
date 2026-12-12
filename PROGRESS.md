@@ -5,8 +5,8 @@
 | 0. Ambiente | ✅ Concluída | 2026-12-12 |
 | 1. Fundação | ✅ Concluída | 2026-12-12 |
 | 2. Gestão da barbearia | ✅ Concluída | 2026-12-12 |
-| 3. Agendamentos | ⏳ Aguardando autorização | |
-| 4. WhatsApp | — | |
+| 3. Agendamentos | ✅ Concluída | 2026-12-12 |
+| 4. WhatsApp | ⏳ Aguardando autorização | |
 | 5. Dashboard | — | |
 | 6. Administração SaaS | — | |
 | 7. Qualidade e lançamento | — | |
@@ -62,6 +62,31 @@
 - Usuário em várias barbearias: o banco permite, mas falta a troca de barbearia na interface; por isso um e-mail com conta existente não pode ser convidado.
 - Verificação visual manual das telas no navegador (as validações automáticas cobrem API, build e carregamento das páginas).
 
+## Fase 3 — Agendamentos (2026-12-12)
+
+**Entregue**
+- Flyway V3: `customers`, `appointments` (com *exclusion constraint* `btree_gist` contra conflito de horário), `appointment_status_history`. Todas com RLS e FKs compostas.
+- Novos módulos no backend: `customer`, `appointment`, `booking`.
+- Clientes: busca por nome ou telefone, cadastro, edição, consentimento de WhatsApp, ficha com histórico.
+- Agenda administrativa: dia em grade por barbeiro (desktop) e lista (celular), clique para marcar, remarcação, confirmação, conclusão, falta, cancelamento com motivo, histórico de cada agendamento.
+- Disponibilidade: funcionamento ∩ jornada − intervalos − folgas − agendamentos, opção "qualquer profissional".
+- Página pública `/b/{slug}` (mobile first): serviço → profissional → dia → horário → dados, sem criar conta; aprovação automática ou manual conforme a configuração.
+- `/agendamento#token`: o cliente consulta e cancela pelo link recebido.
+- Início do painel com os atendimentos de hoje e o link da página pública.
+
+**Testes:** 149 testes no backend (27 novos), todos passando. Frontend: typecheck, lint e build sem erros. Ponta a ponta contra a stack em containers: todas as verificações OK. Uma checagem do script de reservas simultâneas falhou por erro do próprio script (os códigos HTTP eram concatenados sem quebra de linha). Os códigos reais foram 1×201 e 5×409, e o banco tinha exatamente um agendamento no horário. O script foi corrigido.
+
+**Problemas encontrados e resolvidos**
+- Jackson 3 rejeita campo primitivo ausente no JSON (400); campos opcionais passaram a `Boolean`.
+- Regra de pureza do lint do React proíbe `Date.now()` na renderização → hook `useNow`.
+- `AttemptLimiter` movido para `shared.ratelimit` para ser usado pelo agendamento público sem dependência de `auth`.
+
+**Pendências**
+- As das fases anteriores (X-Forwarded-For no deploy, rate limit distribuído, textos jurídicos, SMTP de produção, SUPER_ADMIN manual).
+- O link de gestão só é mostrado na confirmação da reserva. Para enviá-lo por WhatsApp, a Fase 4 deve decidir entre gerar um novo token no envio ou guardá-lo criptografado.
+- Remarcação online pelo próprio cliente não foi implementada (ele cancela e agenda de novo).
+- Verificação visual manual das telas no navegador.
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
@@ -70,3 +95,9 @@
 - `SCHEDULE_MANAGE` removida: jornada é parte de `BARBERS_MANAGE`; funcionamento é `TENANT_SETTINGS_MANAGE`.
 - Barbeiros e serviços são desativados, nunca excluídos (preserva o histórico da Fase 3).
 - Imagens processadas e guardadas no PostgreSQL (`media_files`) no MVP.
+- Consentimento de WhatsApp: caixa opcional e desmarcada; nunca revogado por omissão em uma nova reserva.
+- Cliente cancela pelo link; remarca pela equipe.
+- A equipe pode marcar em qualquer múltiplo de 5 min, sem antecedência mínima; o cliente segue a grade e as regras.
+- Concluído continua ocupando o horário; cancelado e falta liberam.
+- Agendamento guarda cópia de nome, preço e duração do serviço.
+- Limites das rotas públicas são por instância (mesma pendência do Bucket4j distribuído).
