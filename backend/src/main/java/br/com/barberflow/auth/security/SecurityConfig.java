@@ -41,6 +41,7 @@ public class SecurityConfig {
             "/api/auth/password/reset",
             "/api/auth/invitations/preview",
             "/api/auth/invitations/accept",
+            "/api/public/**",
             "/actuator/health", "/actuator/health/**",
             "/api/docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };

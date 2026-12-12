@@ -1,4 +1,4 @@
-package br.com.barberflow.auth;
+package br.com.barberflow.shared.ratelimit;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -9,8 +9,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Limitador de tentativas em memória (token bucket). Protege login e recuperação de
- * senha contra força bruta e abuso. Chaves são prefixadas por finalidade.
+ * Limitador de tentativas em memória (token bucket). Protege login, recuperação de
+ * senha e rotas públicas contra força bruta e abuso. Chaves são prefixadas por finalidade.
  *
  * <p>Limitação: o estado é por instância. Com várias instâncias do backend, migrar
  * para um backend distribuído do Bucket4j (Redis/Postgres). Ver docs/security.md.

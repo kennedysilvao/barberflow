@@ -85,7 +85,8 @@ class ArchitectureTest {
                         "br.com.barberflow.user..", "br.com.barberflow.audit..",
                         "br.com.barberflow.barber..", "br.com.barberflow.catalog..",
                         "br.com.barberflow.schedule..", "br.com.barberflow.team..",
-                        "br.com.barberflow.media..")
+                        "br.com.barberflow.media..", "br.com.barberflow.customer..",
+                        "br.com.barberflow.appointment..", "br.com.barberflow.booking..")
                 .check(classes);
     }
 

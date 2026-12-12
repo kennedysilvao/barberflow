@@ -10,11 +10,17 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.event.EventListener;
@@ -119,6 +125,63 @@ public class ScheduleService {
             workingHours.save(new BarberWorkingHour(barberId, day.weekday(), day.hours()));
             day.breaks().forEach(b -> breaks.save(new BarberBreak(barberId, day.weekday(), b)));
         }
+    }
+
+    // ---------------------------------------------------------------- disponibilidade
+
+    /**
+     * Períodos em que cada barbeiro trabalha na data informada: horário de
+     * funcionamento ∩ jornada do barbeiro, menos intervalos e folgas.
+     * Barbeiros sem expediente no dia ficam fora do mapa. Não considera agendamentos.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<Interval>> workingWindows(Collection<UUID> barberIds, LocalDate date, ZoneId zone) {
+        if (barberIds.isEmpty()) {
+            return Map.of();
+        }
+        DayOfWeek weekday = date.getDayOfWeek();
+        Optional<TimeRange> open = businessHours.findByWeekday(weekday).map(BusinessHour::hours);
+        if (open.isEmpty()) {
+            return Map.of(); // barbearia fechada
+        }
+        Instant dayStart = date.atStartOfDay(zone).toInstant();
+        Instant dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant();
+
+        Map<UUID, List<Interval>> blocked = new HashMap<>();
+        breaks.findAllByBarberIdInAndWeekday(barberIds, weekday).forEach(b ->
+                blocked.computeIfAbsent(b.getBarberId(), k -> new ArrayList<>()).add(toInterval(date, b.range(), zone)));
+        timeOff.findAllByBarberIdInAndStartsAtBeforeAndEndsAtAfter(barberIds, dayEnd, dayStart).forEach(t ->
+                blocked.computeIfAbsent(t.getBarberId(), k -> new ArrayList<>())
+                        .add(new Interval(t.getStartsAt(), t.getEndsAt())));
+
+        Map<UUID, List<Interval>> result = new HashMap<>();
+        for (BarberWorkingHour shift : workingHours.findAllByBarberIdInAndWeekday(barberIds, weekday)) {
+            TimeRange hours = shift.hours();
+            LocalTime start = max(hours.start(), open.get().start());
+            LocalTime end = min(hours.end(), open.get().end());
+            if (!start.isBefore(end)) {
+                continue;
+            }
+            List<Interval> windows = Interval.subtract(List.of(toInterval(date, new TimeRange(start, end), zone)),
+                    blocked.getOrDefault(shift.getBarberId(), List.of()));
+            if (!windows.isEmpty()) {
+                result.put(shift.getBarberId(), windows);
+            }
+        }
+        return result;
+    }
+
+    private static Interval toInterval(LocalDate date, TimeRange range, ZoneId zone) {
+        return new Interval(date.atTime(range.start()).atZone(zone).toInstant(),
+                date.atTime(range.end()).atZone(zone).toInstant());
+    }
+
+    private static LocalTime max(LocalTime a, LocalTime b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static LocalTime min(LocalTime a, LocalTime b) {
+        return a.isBefore(b) ? a : b;
     }
 
     // ---------------------------------------------------------------- folgas

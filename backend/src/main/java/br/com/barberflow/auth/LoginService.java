@@ -1,5 +1,6 @@
 package br.com.barberflow.auth;
 
+import br.com.barberflow.shared.ratelimit.AttemptLimiter;
 import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.shared.error.ApiException;
 import br.com.barberflow.shared.security.AuthenticatedUser;

@@ -1,0 +1,32 @@
+package br.com.barberflow.tenant;
+
+import br.com.barberflow.shared.tenancy.SystemAccess;
+import br.com.barberflow.shared.tenancy.TenantTransactions;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+
+/**
+ * Resolve o endereço público ({@code /b/<slug>}) para o ID da barbearia. Só
+ * barbearias ativas são encontradas. Devolve apenas o ID: o restante da página
+ * pública roda no contexto desse tenant, com o isolamento normal.
+ */
+@Component
+@SystemAccess("A página pública não tem sessão; o slug é a única forma de identificar a barbearia.")
+public class PublicTenantDirectory {
+
+    private final TenantRepository tenants;
+    private final TenantTransactions tx;
+
+    public PublicTenantDirectory(TenantRepository tenants, TenantTransactions tx) {
+        this.tenants = tenants;
+        this.tx = tx;
+    }
+
+    public Optional<UUID> findActiveId(String slug) {
+        if (slug == null || !SlugPolicy.isValid(slug)) {
+            return Optional.empty();
+        }
+        return tx.inSystem(() -> tenants.findBySlug(slug).filter(Tenant::isActive).map(Tenant::getId));
+    }
+}

@@ -17,6 +17,12 @@ public final class CurrentUser {
         return Optional.empty();
     }
 
+    /** Se o usuário da requisição tem a authority (permissão) informada. */
+    public static boolean hasAuthority(String authority) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream().anyMatch(a -> authority.equals(a.getAuthority()));
+    }
+
     public static AuthenticatedUser require() {
         return find().orElseThrow(() -> new IllegalStateException("Nenhum usuário autenticado"));
     }

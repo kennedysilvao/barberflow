@@ -1,5 +1,6 @@
 package br.com.barberflow.shared.validation;
 
+import br.com.barberflow.shared.error.ApiException;
 import java.util.Optional;
 
 /**
@@ -10,6 +11,12 @@ import java.util.Optional;
 public final class Phones {
 
     private Phones() {}
+
+    /** Telefone normalizado ou 422 {@code INVALID_PHONE}. */
+    public static String requireBr(String raw) {
+        return normalizeBr(raw).orElseThrow(() ->
+                ApiException.unprocessable("INVALID_PHONE", "Telefone inválido. Informe DDD e número."));
+    }
 
     /** @return o telefone normalizado, ou vazio se o valor não for um telefone brasileiro válido. */
     public static Optional<String> normalizeBr(String raw) {

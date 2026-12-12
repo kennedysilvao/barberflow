@@ -103,6 +103,17 @@ app:
   team:
     # Validade do link de convite da equipe.
     invitation-ttl: 7d
+  public-booking:
+    # Página pública, horários e imagens.
+    browse-per-ip: 300
+    browse-window: 5m
+    # Marcações online.
+    bookings-per-ip: 10
+    bookings-per-phone: 5
+    booking-window: 1h
+    # Link de gestão do cliente (consulta e cancelamento).
+    lookups-per-ip: 30
+    lookup-window: 10m
 
 ---
 spring:

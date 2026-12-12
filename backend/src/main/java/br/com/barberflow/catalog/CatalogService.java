@@ -84,6 +84,20 @@ public class CatalogService {
         return view(service);
     }
 
+    /** Serviço ativo da barbearia atual; inexistente ou inativo → 422. */
+    @Transactional(readOnly = true)
+    public ServiceOffering requireActive(UUID id) {
+        return services.findById(id).filter(ServiceOffering::isActive).orElseThrow(() ->
+                ApiException.unprocessable("INVALID_SERVICE", "Serviço indisponível."));
+    }
+
+    /** Barbeiros habilitados para o serviço (sem filtrar status). */
+    @Transactional(readOnly = true)
+    public Set<UUID> barbersOf(UUID serviceId) {
+        return links.findAllByServiceId(serviceId).stream().map(BarberServiceLink::getBarberId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
     /** Serviços que o barbeiro executa. */
     @Transactional(readOnly = true)
     public Set<UUID> servicesOf(UUID barberId) {

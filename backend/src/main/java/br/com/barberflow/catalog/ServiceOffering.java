@@ -49,6 +49,10 @@ public class ServiceOffering extends TenantScopedEntity {
         this.status = status;
     }
 
+    public boolean isActive() {
+        return status == ServiceStatus.ACTIVE;
+    }
+
     public String getName() { return name; }
     public String getDescription() { return description; }
     public int getPriceCents() { return priceCents; }

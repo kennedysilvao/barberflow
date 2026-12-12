@@ -2,6 +2,8 @@ package br.com.barberflow.support;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Tag;
@@ -57,6 +59,9 @@ public abstract class IntegrationTest {
         registry.add("server.servlet.session.cookie.secure", () -> "false");
         // Todos os testes vêm de 127.0.0.1: o limite por IP fica alto; o por e-mail é testado.
         registry.add("app.security.login.max-failures-per-ip", () -> "100000");
+        registry.add("app.public-booking.browse-per-ip", () -> "100000");
+        registry.add("app.public-booking.bookings-per-ip", () -> "100000");
+        registry.add("app.public-booking.lookups-per-ip", () -> "100000");
     }
 
     @TestConfiguration
@@ -153,6 +158,61 @@ public abstract class IntegrationTest {
                 "durationMinutes", 30, "barberIds", barberIds));
         assertThat(res.status()).as("serviço: %s", res.json()).isEqualTo(201);
         return UUID.fromString(res.json().path("id").asString());
+    }
+
+    protected static final ZoneId SAO_PAULO = ZoneId.of("America/Sao_Paulo");
+
+    /** Barbearia aberta todos os dias, 09:00–18:00, com dois barbeiros e um serviço de 30 min feito pelos dois. */
+    public record Shop(RegisteredTenant tenant, UUID barberA, UUID barberB, UUID serviceId) {
+        public ApiClient owner() {
+            return tenant.owner();
+        }
+
+        public String slug() {
+            return tenant.slug();
+        }
+    }
+
+    protected Shop openShop() {
+        RegisteredTenant t = registerTenant();
+        java.util.List<Map<String, Object>> days = java.util.Arrays.stream(java.time.DayOfWeek.values())
+                .map(d -> Map.<String, Object>of("weekday", d.name(), "start", "09:00", "end", "18:00",
+                        "breaks", java.util.List.of()))
+                .toList();
+        assertThat(t.owner().put("/api/business-hours", Map.of("days", days)).status()).isEqualTo(200);
+        UUID a = createBarber(t.owner(), "Ana");
+        UUID b = createBarber(t.owner(), "Bruno");
+        UUID service = createService(t.owner(), "Corte", java.util.List.of(a, b));
+        return new Shop(t, a, b, service);
+    }
+
+    /** Data futura dentro do limite padrão de dias (30) e fora da antecedência mínima. */
+    protected static LocalDate futureDate() {
+        return LocalDate.now(SAO_PAULO).plusDays(3);
+    }
+
+    /** Celular válido e único: (11) 9XXXX-XXXX. */
+    protected static String uniquePhone() {
+        return String.format("(11) 9%04d-%04d", SEQ.incrementAndGet() % 10000,
+                java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+    }
+
+    protected UUID createCustomer(ApiClient client, String name) {
+        ApiClient.Response res = client.post("/api/customers", Map.of("name", name, "phone", uniquePhone()));
+        assertThat(res.status()).as("cliente: %s", res.json()).isEqualTo(201);
+        return UUID.fromString(res.json().path("id").asString());
+    }
+
+    /** Agendamento pelo painel; devolve a resposta para o teste conferir. */
+    protected ApiClient.Response staffBooking(ApiClient client, UUID customerId, UUID serviceId, UUID barberId,
+                                              LocalDate date, String time) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("customerId", customerId);
+        body.put("serviceId", serviceId);
+        body.put("barberId", barberId);
+        body.put("date", date.toString());
+        body.put("time", time);
+        return client.post("/api/appointments", body);
     }
 
     protected ApiClient login(String email, String password) {

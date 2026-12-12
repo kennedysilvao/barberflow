@@ -72,6 +72,22 @@ public class BarberService {
         return found;
     }
 
+    /** Barbeiro vinculado ao usuário da equipe (perfil BARBER vê a própria agenda). */
+    @Transactional(readOnly = true)
+    public Optional<Barber> findByMember(UUID membershipId) {
+        return membershipId == null ? Optional.empty() : barbers.findByMemberId(membershipId);
+    }
+
+    /**
+     * Bloqueia os barbeiros até o fim da transação, serializando reservas
+     * concorrentes para o mesmo profissional (a verificação de conflito que vem
+     * depois enxerga tudo o que foi confirmado antes).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Barber> lockForBooking(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : barbers.lockAllByIdIn(ids);
+    }
+
     @Transactional
     public BarberView create(BarberProfile profile, UUID memberId) {
         validateMember(memberId, null);

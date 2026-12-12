@@ -47,7 +47,7 @@ class PolicyUnitTest {
                 .contains(Permission.APPOINTMENTS_MANAGE, Permission.CUSTOMERS_MANAGE, Permission.TEAM_VIEW)
                 .doesNotContain(Permission.TENANT_SETTINGS_MANAGE, Permission.WHATSAPP_MANAGE, Permission.TEAM_MANAGE);
         assertThat(Permission.forRole(TenantRole.BARBER))
-                .containsExactlyInAnyOrder(Permission.APPOINTMENTS_OWN, Permission.CUSTOMERS_VIEW);
+                .containsExactlyInAnyOrder(Permission.APPOINTMENTS_OWN);
         assertThat(Permission.forRole(null)).isEmpty();
     }
 

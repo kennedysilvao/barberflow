@@ -27,6 +27,8 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
     private String timeOffB;
     private String invitationB;
     private String photoUrlB;
+    private UUID customerB;
+    private UUID appointmentB;
 
     @BeforeEach
     void setUp() {
@@ -41,6 +43,15 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
                 "email", unique("conv-b") + "@teste.com", "role", "BARBER")).json().path("id").asString();
         photoUrlB = b.owner().putFile("/api/barbers/" + barberB + "/photo", "f.png", "image/png",
                 TestImages.png(32, 32, false)).json().path("photoUrl").asString();
+        customerB = createCustomer(b.owner(), "Cliente de B");
+        appointmentB = UUID.randomUUID();
+        java.time.Instant start = day.plusDays(1).atTime(12, 0).toInstant(ZoneOffset.UTC);
+        ownerJdbc().update("""
+                insert into appointments (id, tenant_id, customer_id, barber_id, service_id, starts_at, ends_at,
+                    service_name, price_cents, duration_minutes, status, source)
+                values (?, ?, ?, ?, ?, ?, ?, 'Serviço de B', 4500, 30, 'CONFIRMED', 'STAFF')""",
+                appointmentB, b.tenantId(), customerB, barberB, serviceB, java.sql.Timestamp.from(start),
+                java.sql.Timestamp.from(start.plusSeconds(1800)));
     }
 
     @Test
@@ -53,6 +64,9 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
         assertNotFound(attacker.get("/api/services/" + serviceB));
         assertNotFound(attacker.get("/api/team/" + b.ownerMembershipId()));
         assertThat(attacker.getBytes(photoUrlB).status()).isEqualTo(404);
+        assertNotFound(attacker.get("/api/customers/" + customerB));
+        assertNotFound(attacker.get("/api/customers/" + customerB + "/appointments"));
+        assertNotFound(attacker.get("/api/appointments/" + appointmentB));
     }
 
     @Test
@@ -62,6 +76,9 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
         assertThat(attacker.get("/api/services").json().size()).isZero();
         assertThat(attacker.get("/api/team/invitations").json().size()).isZero();
         assertThat(attacker.get("/api/business-hours").json().path("days").size()).isZero();
+        assertThat(attacker.get("/api/customers").json().path("total").asInt()).isZero();
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        assertThat(attacker.get("/api/appointments?from=" + today + "&to=" + today.plusDays(30)).json().size()).isZero();
     }
 
     @Test
@@ -83,6 +100,10 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
         assertNotFound(attacker.put("/api/team/" + b.ownerMembershipId(), Map.of("role", "BARBER", "status", "DISABLED")));
         assertNotFound(attacker.post("/api/team/invitations/" + invitationB + "/resend", null));
         assertNotFound(attacker.delete("/api/team/invitations/" + invitationB));
+        assertNotFound(attacker.put("/api/customers/" + customerB, Map.of("name", "Invadido", "phone", "11977776666")));
+        assertNotFound(attacker.post("/api/appointments/" + appointmentB + "/status", Map.of("status", "CANCELLED")));
+        assertNotFound(attacker.put("/api/appointments/" + appointmentB, Map.of("serviceId", serviceB.toString(),
+                "barberId", barberB.toString(), "date", "2030-01-01", "time", "10:00")));
 
         ApiClient owner = b.owner();
         assertThat(owner.get("/api/barbers/" + barberB).json().path("name").asString()).isEqualTo("Barbeiro de B");
@@ -93,6 +114,9 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
         assertThat(owner.get("/api/services/" + serviceB).json().path("name").asString()).isEqualTo("Serviço de B");
         assertThat(owner.get("/api/team/invitations").json().size()).isEqualTo(1);
         assertThat(owner.get("/api/me").status()).isEqualTo(200);
+        assertThat(owner.get("/api/customers/" + customerB).json().path("name").asString()).isEqualTo("Cliente de B");
+        assertThat(owner.get("/api/appointments/" + appointmentB).json().path("appointment").path("status").asString())
+                .isEqualTo("CONFIRMED");
     }
 
     @Test
@@ -109,6 +133,18 @@ class CrossTenantEndpointsIntegrationTest extends IntegrationTest {
         ApiClient.Response invite = attacker.post("/api/team/invitations", Map.of("fullName", "X",
                 "email", unique("x") + "@teste.com", "role", "BARBER", "barberId", barberB.toString()));
         assertThat(invite.status()).isEqualTo(404);
+
+        UUID ownCustomer = createCustomer(attacker, "Cliente de A");
+        Map<String, Object> booking = new java.util.HashMap<>();
+        booking.put("customerId", customerB);
+        booking.put("serviceId", serviceB);
+        booking.put("date", LocalDate.now(ZoneOffset.UTC).plusDays(3).toString());
+        booking.put("time", "10:00");
+        assertThat(attacker.post("/api/appointments", booking).status()).isEqualTo(404);
+        booking.put("customerId", ownCustomer);
+        assertThat(attacker.post("/api/appointments", booking).code()).isEqualTo("INVALID_SERVICE");
+        assertThat(attacker.get("/api/appointments/availability?serviceId=" + serviceB + "&date="
+                + LocalDate.now(ZoneOffset.UTC).plusDays(3)).code()).isEqualTo("INVALID_SERVICE");
     }
 
     private static void assertNotFound(ApiClient.Response res) {
