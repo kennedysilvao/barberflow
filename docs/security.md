@@ -1,0 +1,44 @@
+# Segurança e proteção de dados (LGPD)
+
+Este documento registra as medidas **implementadas** e as **pendentes**, por fase.
+
+## Implementado (Fase 1)
+
+| Área | Medida |
+|---|---|
+| Senhas | Argon2id (Spring Security `defaultsForSpringSecurity_v5_8`). Política: 8–128 caracteres, com letras e números, diferente do e-mail |
+| Sessão | Server-side (Spring Session JDBC). Cookie `HttpOnly`, `SameSite=Lax`, `Secure` em produção. Expira após 8 h de inatividade. ID trocado no login |
+| CSRF | Double-submit cookie (`XSRF-TOKEN` + `X-XSRF-TOKEN`) em todas as requisições que alteram estado, inclusive login |
+| Força bruta | Limite de falhas por e-mail (5/15 min, idêntico para e-mails existentes ou não) e por IP (30/15 min). Bloqueio da conta no banco após 10 falhas consecutivas. Verificação de hash "falso" para e-mails inexistentes (tempo de resposta uniforme) |
+| Enumeração | Login e recuperação de senha respondem igual exista ou não a conta |
+| Recuperação de senha | Token de 256 bits, uso único, 30 min. Apenas o hash SHA-256 é guardado. Limite de 3 pedidos/h por e-mail. Encerra todas as sessões após a redefinição |
+| Autorização | RBAC por permissão (`@PreAuthorize`). Perfil relido a cada requisição. Barbearia ou vínculo bloqueado encerra a sessão |
+| Isolamento | Hibernate `@TenantId` + PostgreSQL RLS + regras ArchUnit (ver [architecture.md](architecture.md)) |
+| SQL Injection | JPA/JPQL parametrizado. SQL nativo proibido nos repositórios (teste de arquitetura) |
+| XSS | React escapa a saída por padrão. API só responde JSON. Headers `X-Content-Type-Options`, `X-Frame-Options: DENY`, `frame-ancestors 'none'` |
+| Erros | Mensagens genéricas ao cliente. Sem stack trace nas respostas |
+| Logs | `requestId`, `userId` e `tenantId` no MDC. Sem e-mail, senha ou token nos logs (`AuthenticatedUser.toString` mascarado). JSON estruturado (ECS) no perfil `prod` |
+| Auditoria | `audit_logs`: cadastro de barbearia, login, troca/redefinição de senha, alteração de dados da barbearia |
+| Banco | Usuário de runtime sem privilégios de dono nem `BYPASSRLS` |
+
+## Pendências conhecidas
+
+| Item | Fase | Observação |
+|---|---|---|
+| **X-Forwarded-For confiável** | 7 (deploy) | O proxy do Next.js repassa o IP do cliente ao backend, mas mantém um `X-Forwarded-For` enviado pelo próprio cliente. Em produção, o proxy reverso/load balancer **deve sobrescrever** esse header com o IP real (ver [deployment.md](deployment.md)). Sem isso, o limite por IP pode ser contornado. Os limites por e-mail e o bloqueio da conta não são afetados |
+| Limites em memória | 7 | O rate limiting vale por instância. Com várias instâncias, usar o backend distribuído do Bucket4j |
+| Rate limiting geral da API e das rotas públicas | 3 / 7 | |
+| Criptografia de credenciais da Meta (AES-GCM) | 4 | |
+| Consentimento de WhatsApp, retenção de dados, solicitação de exclusão (`data_deletion_requests`) | 3 / 7 | |
+| Content-Security-Policy completa no frontend | 7 | |
+| Termos de uso e política de privacidade (textos jurídicos) | 7 | Hoje o aceite é registrado no cadastro, mas os textos ainda não existem |
+
+## Dados pessoais tratados (até agora)
+
+| Dado | Finalidade | Base legal sugerida |
+|---|---|---|
+| Nome, e-mail e senha (hash) de usuários das barbearias | Acesso ao sistema | Execução de contrato |
+| Dados cadastrais da barbearia (podem incluir dados do titular, se MEI) | Prestação do serviço | Execução de contrato |
+| ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
+
+> A definição final das bases legais e da política de retenção deve ser validada por um profissional jurídico antes do lançamento.
