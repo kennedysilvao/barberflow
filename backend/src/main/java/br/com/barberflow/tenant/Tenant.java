@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.util.UUID;
 
 /**
  * A barbearia (tenant). A tabela é protegida por RLS ({@code id = app.tenant_id}),
@@ -59,8 +60,8 @@ public class Tenant extends BaseEntity {
     @Column(name = "postal_code", length = 8)
     private String postalCode;
 
-    @Column(name = "logo_url", length = 500)
-    private String logoUrl;
+    @Column(name = "logo_media_id")
+    private UUID logoMediaId;
 
     @Column(length = 1000)
     private String description;
@@ -97,6 +98,17 @@ public class Tenant extends BaseEntity {
         this.description = p.description();
     }
 
+    public void changeTimezone(String timezone) {
+        this.timezone = timezone;
+    }
+
+    /** @return o ID da imagem anterior (para remoção), ou nulo. */
+    public UUID replaceLogo(UUID mediaId) {
+        UUID previous = this.logoMediaId;
+        this.logoMediaId = mediaId;
+        return previous;
+    }
+
     public boolean isActive() {
         return status == TenantStatus.ACTIVE;
     }
@@ -115,7 +127,7 @@ public class Tenant extends BaseEntity {
     public String getCity() { return city; }
     public String getState() { return state; }
     public String getPostalCode() { return postalCode; }
-    public String getLogoUrl() { return logoUrl; }
+    public UUID getLogoMediaId() { return logoMediaId; }
     public String getDescription() { return description; }
     public String getTimezone() { return timezone; }
     public TenantStatus getStatus() { return status; }

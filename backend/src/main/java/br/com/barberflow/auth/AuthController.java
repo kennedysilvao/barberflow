@@ -5,6 +5,8 @@ import br.com.barberflow.auth.RegistrationService.RegistrationCommand;
 import br.com.barberflow.auth.security.SessionEstablisher;
 import br.com.barberflow.shared.security.AuthenticatedUser;
 import br.com.barberflow.shared.security.CurrentUser;
+import br.com.barberflow.team.InvitationAcceptance;
+import br.com.barberflow.team.InvitationAcceptance.InvitationPreview;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +18,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,16 +38,21 @@ public class AuthController {
     private final PasswordChangeService passwordChangeService;
     private final SessionEstablisher sessionEstablisher;
     private final MeService meService;
+    private final InvitationAcceptance invitationAcceptance;
+    private final PasswordEncoder passwordEncoder;
 
     public AuthController(LoginService loginService, RegistrationService registrationService,
                           PasswordResetService passwordResetService, PasswordChangeService passwordChangeService,
-                          SessionEstablisher sessionEstablisher, MeService meService) {
+                          SessionEstablisher sessionEstablisher, MeService meService,
+                          InvitationAcceptance invitationAcceptance, PasswordEncoder passwordEncoder) {
         this.loginService = loginService;
         this.registrationService = registrationService;
         this.passwordResetService = passwordResetService;
         this.passwordChangeService = passwordChangeService;
         this.sessionEstablisher = sessionEstablisher;
         this.meService = meService;
+        this.invitationAcceptance = invitationAcceptance;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/auth/csrf")
@@ -95,6 +103,23 @@ public class AuthController {
         passwordChangeService.change(req.currentPassword(), req.newPassword(), session == null ? null : session.getId());
     }
 
+    @PostMapping("/auth/invitations/preview")
+    @Operation(summary = "Dados de um convite da equipe (barbearia, nome, e-mail e perfil)")
+    public InvitationPreview previewInvitation(@Valid @RequestBody InvitationTokenRequest req) {
+        return invitationAcceptance.preview(req.token());
+    }
+
+    @PostMapping("/auth/invitations/accept")
+    @Operation(summary = "Aceita o convite: cria a conta com a senha escolhida e inicia a sessão")
+    public MeResponse acceptInvitation(@Valid @RequestBody AcceptInvitationRequest req,
+                                       HttpServletRequest request, HttpServletResponse response) {
+        InvitationPreview invitation = invitationAcceptance.preview(req.token());
+        PasswordPolicy.validate(req.password(), invitation.email());
+        AuthenticatedUser user = invitationAcceptance.accept(req.token(), passwordEncoder.encode(req.password()));
+        sessionEstablisher.establish(user, request, response);
+        return meService.describe(user);
+    }
+
     @GetMapping("/me")
     @Operation(summary = "Usuário autenticado, barbearia ativa e permissões")
     public MeResponse me() {
@@ -122,6 +147,13 @@ public class AuthController {
     public record ResetPasswordRequest(
             @NotBlank @Size(max = 100) String token,
             @NotBlank(message = "Informe a nova senha.") @Size(max = 128) String newPassword) {}
+
+    public record InvitationTokenRequest(@NotBlank @Size(max = 100) String token) {}
+
+    public record AcceptInvitationRequest(
+            @NotBlank @Size(max = 100) String token,
+            @NotBlank(message = "Informe a senha.") @Size(max = 128) String password,
+            @AssertTrue(message = "É necessário aceitar os termos de uso e a política de privacidade.") boolean acceptTerms) {}
 
     public record ChangePasswordRequest(
             @NotBlank(message = "Informe a senha atual.") @Size(max = 128) String currentPassword,

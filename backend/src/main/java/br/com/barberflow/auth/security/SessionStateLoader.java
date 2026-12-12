@@ -5,10 +5,14 @@ import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.tenant.Tenant;
 import br.com.barberflow.tenant.TenantRepository;
+import br.com.barberflow.tenant.TenantSettings;
+import br.com.barberflow.tenant.TenantSettingsRepository;
+import br.com.barberflow.user.TenantRole;
 import br.com.barberflow.user.TenantUserRepository;
 import br.com.barberflow.user.User;
 import br.com.barberflow.user.UserRepository;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,33 +23,45 @@ import org.springframework.stereotype.Component;
 @SystemAccess("Valida o vínculo do usuário com a barbearia antes de o contexto de tenant existir.")
 public class SessionStateLoader {
 
+    /** Usuário com perfil atualizado e permissões efetivas nesta requisição. */
+    public record SessionState(AuthenticatedUser user, Set<Permission> permissions) {}
+
     private final TenantTransactions tx;
     private final UserRepository users;
     private final TenantUserRepository memberships;
     private final TenantRepository tenants;
+    private final TenantSettingsRepository settings;
 
-    public SessionStateLoader(TenantTransactions tx, UserRepository users,
-                              TenantUserRepository memberships, TenantRepository tenants) {
+    public SessionStateLoader(TenantTransactions tx, UserRepository users, TenantUserRepository memberships,
+                              TenantRepository tenants, TenantSettingsRepository settings) {
         this.tx = tx;
         this.users = users;
         this.memberships = memberships;
         this.tenants = tenants;
+        this.settings = settings;
     }
 
-    /** @return o usuário com perfil atualizado, ou vazio se a sessão não é mais válida. */
-    public Optional<AuthenticatedUser> refresh(AuthenticatedUser principal) {
+    /** @return o estado atualizado da sessão, ou vazio se ela não é mais válida. */
+    public Optional<SessionState> refresh(AuthenticatedUser principal) {
         return tx.inSystem(() -> {
             Optional<User> user = users.findById(principal.userId()).filter(User::isActive);
             if (user.isEmpty()) {
                 return Optional.empty();
             }
             if (principal.tenantId() == null) {
-                return user.get().isSuperAdmin() ? Optional.of(principal.withTenantRole(null)) : Optional.empty();
+                return user.get().isSuperAdmin()
+                        ? Optional.of(new SessionState(principal.withTenantRole(null), Set.of()))
+                        : Optional.empty();
             }
             return memberships.findMembership(principal.membershipId(), principal.userId())
                     .filter(m -> m.isActive() && m.getTenantId().equals(principal.tenantId()))
                     .filter(m -> tenants.findById(m.getTenantId()).map(Tenant::isActive).orElse(false))
-                    .map(m -> principal.withTenantRole(m.getRole().name()));
+                    .map(m -> {
+                        boolean managerCanManageBarbers = settings.findById(m.getTenantId())
+                                .map(TenantSettings::isManagerCanManageBarbers).orElse(false);
+                        return new SessionState(principal.withTenantRole(m.getRole().name()),
+                                Permission.resolve(m.getRole(), managerCanManageBarbers));
+                    });
         });
     }
 }

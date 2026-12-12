@@ -37,6 +37,12 @@ spring:
     jdbc:
       initialize-schema: never
 
+  # Uploads de imagem (logo, fotos). A imagem é re-codificada e reduzida no servidor.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -94,6 +100,9 @@ app:
       token-ttl: 30m
       max-requests-per-email: 3
       window: 1h
+  team:
+    # Validade do link de convite da equipe.
+    invitation-ttl: 7d
 
 ---
 spring:

@@ -52,6 +52,14 @@ class PolicyUnitTest {
     }
 
     @Test
+    void ownerCanRevokeBarberManagementFromManagers() {
+        assertThat(Permission.resolve(TenantRole.MANAGER, true)).contains(Permission.BARBERS_MANAGE);
+        assertThat(Permission.resolve(TenantRole.MANAGER, false)).doesNotContain(Permission.BARBERS_MANAGE)
+                .contains(Permission.APPOINTMENTS_MANAGE);
+        assertThat(Permission.resolve(TenantRole.OWNER, false)).contains(Permission.BARBERS_MANAGE);
+    }
+
+    @Test
     void accountLocksAfterThresholdAndUnlocksAfterDuration() {
         User user = new User("a@b.com", "hash", "A");
         Instant now = Instant.parse("2026-12-12T10:00:00Z");

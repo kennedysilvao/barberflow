@@ -37,6 +37,14 @@ public class TenantUser extends TenantScopedEntity {
         this.role = role;
     }
 
+    public void changeRole(TenantRole role) {
+        this.role = role;
+    }
+
+    public void changeStatus(MembershipStatus status) {
+        this.status = status;
+    }
+
     public boolean isActive() {
         return status == MembershipStatus.ACTIVE;
     }

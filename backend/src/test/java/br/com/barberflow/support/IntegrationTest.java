@@ -125,7 +125,10 @@ public abstract class IntegrationTest {
         return body;
     }
 
-    /** Cria um membro diretamente no banco (cadastro de equipe pela API chega na Fase 2). */
+    /**
+     * Cria um membro diretamente no banco (atalho para testes de autorização; o
+     * fluxo real de convite é coberto em TeamIntegrationTest).
+     */
     protected UUID addMember(UUID tenantId, String email, String role) {
         JdbcTemplate jdbc = ownerJdbc();
         UUID userId = UUID.randomUUID();
@@ -135,6 +138,21 @@ public abstract class IntegrationTest {
         jdbc.update("insert into tenant_users (id, tenant_id, user_id, role) values (?, ?, ?, ?)",
                 membershipId, tenantId, userId, role);
         return membershipId;
+    }
+
+    /** Cadastra um barbeiro pela API e devolve o ID. */
+    protected UUID createBarber(ApiClient client, String name) {
+        ApiClient.Response res = client.post("/api/barbers", Map.of("name", name, "phone", "(11) 98888-7777"));
+        assertThat(res.status()).as("barbeiro: %s", res.json()).isEqualTo(201);
+        return UUID.fromString(res.json().path("id").asString());
+    }
+
+    /** Cadastra um serviço pela API e devolve o ID. */
+    protected UUID createService(ApiClient client, String name, java.util.Collection<UUID> barberIds) {
+        ApiClient.Response res = client.post("/api/services", Map.of("name", name, "priceCents", 4500,
+                "durationMinutes", 30, "barberIds", barberIds));
+        assertThat(res.status()).as("serviço: %s", res.json()).isEqualTo(201);
+        return UUID.fromString(res.json().path("id").asString());
     }
 
     protected ApiClient login(String email, String password) {

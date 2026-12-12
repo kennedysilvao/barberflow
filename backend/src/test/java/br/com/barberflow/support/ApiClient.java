@@ -53,6 +53,36 @@ public class ApiClient {
         return send("DELETE", path, null, true);
     }
 
+    /** Envia um arquivo como multipart/form-data (campo "file"). */
+    public Response putFile(String path, String filename, String contentType, byte[] content) {
+        String boundary = "----barberflow" + System.nanoTime();
+        byte[] head = ("--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
+                + "Content-Type: " + contentType + "\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] body = new byte[head.length + content.length + tail.length];
+        System.arraycopy(head, 0, body, 0, head.length);
+        System.arraycopy(content, 0, body, head.length, content.length);
+        System.arraycopy(tail, 0, body, head.length + content.length, tail.length);
+        return sendRaw("PUT", path, "multipart/form-data; boundary=" + boundary, body);
+    }
+
+    /** GET que devolve o corpo binário (imagens). */
+    public BinaryResponse getBytes(String path) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path)).GET().build();
+            HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            return new BinaryResponse(response.statusCode(), response.body(), response.headers());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+    }
+
+    public record BinaryResponse(int status, byte[] body, HttpHeaders headers) {}
+
     /** POST sem header CSRF, para testar a proteção. */
     public Response postWithoutCsrf(String path, Object body) {
         return send("POST", path, body, false);
@@ -61,6 +91,28 @@ public class ApiClient {
     public String cookie(String name) {
         List<HttpCookie> all = cookies.getCookieStore().getCookies();
         return all.stream().filter(c -> c.getName().equals(name)).map(HttpCookie::getValue).findFirst().orElse(null);
+    }
+
+    private Response sendRaw(String method, String path, String contentType, byte[] body) {
+        try {
+            if (cookie("XSRF-TOKEN") == null) {
+                send("GET", "/api/auth/csrf", null, false);
+            }
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                    .header("Accept", "application/json")
+                    .header("X-XSRF-TOKEN", cookie("XSRF-TOKEN"))
+                    .header("Content-Type", contentType)
+                    .method(method, HttpRequest.BodyPublishers.ofByteArray(body))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode json = response.body() == null || response.body().isBlank() ? null : JSON.readTree(response.body());
+            return new Response(response.statusCode(), json, response.headers());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
     }
 
     private Response send(String method, String path, Object body, boolean withCsrf) {

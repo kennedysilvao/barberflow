@@ -82,7 +82,10 @@ class ArchitectureTest {
         noClasses().that().resideInAPackage("br.com.barberflow.shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "br.com.barberflow.auth..", "br.com.barberflow.tenant..",
-                        "br.com.barberflow.user..", "br.com.barberflow.audit..")
+                        "br.com.barberflow.user..", "br.com.barberflow.audit..",
+                        "br.com.barberflow.barber..", "br.com.barberflow.catalog..",
+                        "br.com.barberflow.schedule..", "br.com.barberflow.team..",
+                        "br.com.barberflow.media..")
                 .check(classes);
     }
 

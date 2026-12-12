@@ -4,18 +4,14 @@ import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.auth.security.UserSessions;
 import br.com.barberflow.shared.error.ApiException;
 import br.com.barberflow.shared.mail.EmailSender;
+import br.com.barberflow.shared.security.SecureTokens;
 import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.shared.validation.Normalize;
 import br.com.barberflow.user.User;
 import br.com.barberflow.user.UserRepository;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,7 +31,6 @@ public class PasswordResetService {
 
     private record ResetMail(String email, String name, String token) {}
 
-    private final SecureRandom random = new SecureRandom();
     private final TenantTransactions tx;
     private final UserRepository users;
     private final PasswordResetTokenRepository tokens;
@@ -73,8 +68,8 @@ public class PasswordResetService {
         Optional<ResetMail> mail = tx.inSystem(() -> users.findByEmail(email).filter(User::isActive).map(user -> {
             Instant now = clock.instant();
             tokens.deleteAllByUserId(user.getId());
-            String rawToken = newToken();
-            tokens.save(new PasswordResetToken(user.getId(), sha256(rawToken), now.plus(props.tokenTtl()), now));
+            String rawToken = SecureTokens.newToken();
+            tokens.save(new PasswordResetToken(user.getId(), SecureTokens.sha256(rawToken), now.plus(props.tokenTtl()), now));
             return new ResetMail(user.getEmail(), user.getFullName(), rawToken);
         }));
         mail.ifPresent(m -> emailSender.send(new EmailSender.EmailMessage(m.email(),
@@ -97,7 +92,7 @@ public class PasswordResetService {
         }
         UUID userId = tx.inSystem(() -> {
             Instant now = clock.instant();
-            PasswordResetToken token = tokens.findByTokenHash(sha256(rawToken))
+            PasswordResetToken token = tokens.findByTokenHash(SecureTokens.sha256(rawToken))
                     .filter(t -> t.isUsable(now))
                     .orElseThrow(PasswordResetService::invalidToken);
             User user = users.findById(token.getUserId()).filter(User::isActive)
@@ -109,20 +104,6 @@ public class PasswordResetService {
             return user.getId();
         });
         userSessions.invalidateAll(userId, null);
-    }
-
-    private String newToken() {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    static byte[] sha256(String value) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static ApiException invalidToken() {

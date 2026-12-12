@@ -67,6 +67,15 @@ public class TenantSettings {
         updatedAt = Instant.now();
     }
 
+    public void update(BookingRules rules) {
+        this.autoConfirmAppointments = rules.autoConfirmAppointments();
+        this.minAdvanceMinutes = rules.minAdvanceMinutes();
+        this.maxDaysAhead = rules.maxDaysAhead();
+        this.cancellationMinHours = rules.cancellationMinHours();
+        this.slotIntervalMinutes = rules.slotIntervalMinutes();
+        this.managerCanManageBarbers = rules.managerCanManageBarbers();
+    }
+
     public UUID getTenantId() { return tenantId; }
     public boolean isAutoConfirmAppointments() { return autoConfirmAppointments; }
     public int getMinAdvanceMinutes() { return minAdvanceMinutes; }

@@ -5,6 +5,7 @@ import br.com.barberflow.shared.security.AuthenticatedUser;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.tenant.Tenant;
 import br.com.barberflow.tenant.TenantService;
+import br.com.barberflow.tenant.TenantService.SettingsView;
 import br.com.barberflow.user.TenantRole;
 import java.util.List;
 import java.util.UUID;
@@ -32,10 +33,14 @@ public class MeService {
         TenantInfo tenant = null;
         List<String> permissions = List.of();
         if (user.tenantId() != null) {
-            Tenant t = tx.inTenant(user.tenantId(), tenantService::current);
+            record Loaded(Tenant tenant, SettingsView settings) {}
+            Loaded loaded = tx.inTenant(user.tenantId(),
+                    () -> new Loaded(tenantService.current(), tenantService.settings()));
+            Tenant t = loaded.tenant();
             tenant = new TenantInfo(t.getId(), t.getSlug(), t.getTradeName(), user.tenantRole());
-            permissions = Permission.forRole(TenantRole.valueOf(user.tenantRole())).stream()
-                    .map(Enum::name).sorted().toList();
+            permissions = Permission.resolve(TenantRole.valueOf(user.tenantRole()),
+                            loaded.settings().settings().isManagerCanManageBarbers())
+                    .stream().map(Enum::name).sorted().toList();
         }
         return new MeResponse(new UserInfo(user.userId(), user.fullName(), user.email()),
                 user.superAdmin(), tenant, permissions);

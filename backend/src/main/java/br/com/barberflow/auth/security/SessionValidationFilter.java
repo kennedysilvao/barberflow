@@ -36,7 +36,7 @@ public class SessionValidationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser principal) {
-            Optional<AuthenticatedUser> fresh = loader.refresh(principal);
+            Optional<SessionStateLoader.SessionState> fresh = loader.refresh(principal);
             if (fresh.isEmpty()) {
                 HttpSession session = request.getSession(false);
                 if (session != null) {
@@ -44,9 +44,9 @@ public class SessionValidationFilter extends OncePerRequestFilter {
                 }
                 SecurityContextHolder.clearContext();
             } else {
-                AuthenticatedUser user = fresh.get();
+                AuthenticatedUser user = fresh.get().user();
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(AuthTokens.of(user));
+                context.setAuthentication(AuthTokens.of(user, fresh.get().permissions()));
                 SecurityContextHolder.setContext(context);
                 if (user.tenantId() != null) {
                     TenantContext.enterTenant(user.tenantId());

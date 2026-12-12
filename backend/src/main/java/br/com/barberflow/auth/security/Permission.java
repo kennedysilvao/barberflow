@@ -22,7 +22,6 @@ public enum Permission {
     TEAM_MANAGE(OWNER),
     BARBERS_MANAGE(OWNER, MANAGER),
     SERVICES_MANAGE(OWNER),
-    SCHEDULE_MANAGE(OWNER, MANAGER),
     APPOINTMENTS_MANAGE(OWNER, MANAGER),
     APPOINTMENTS_OWN(OWNER, MANAGER, BARBER),
     CUSTOMERS_MANAGE(OWNER, MANAGER),
@@ -36,6 +35,19 @@ public enum Permission {
         this.roles = EnumSet.copyOf(Arrays.asList(roles));
     }
 
+    /**
+     * Permissões efetivas do perfil considerando as opções da barbearia
+     * (ex.: o proprietário pode retirar do gerente a gestão de barbeiros).
+     */
+    public static Set<Permission> resolve(TenantRole role, boolean managerCanManageBarbers) {
+        Set<Permission> permissions = forRole(role);
+        if (role == MANAGER && !managerCanManageBarbers) {
+            permissions.remove(BARBERS_MANAGE);
+        }
+        return permissions;
+    }
+
+    /** Permissões padrão do perfil, sem as opções da barbearia. */
     public static Set<Permission> forRole(TenantRole role) {
         if (role == null) {
             return EnumSet.noneOf(Permission.class);
