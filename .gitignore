@@ -1,0 +1,16 @@
+# Secrets — nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
