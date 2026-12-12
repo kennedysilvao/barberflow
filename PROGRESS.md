@@ -50,7 +50,7 @@
 - Equipe: convite por e-mail com aceite em `/convite`, reenvio, cancelamento, troca de perfil, desativação de acesso.
 - Frontend: telas Barbeiros (lista e detalhe com abas), Serviços, Equipe, Configurações, logo em Barbearia; início do painel com os passos de configuração.
 
-**Testes:** 122 testes no backend (61 novos), todos passando. Frontend: typecheck, lint e build sem erros. Ponta a ponta contra a stack em containers: 52 verificações, todas OK (inclui upload multipart pelo proxy, e-mail de convite no Mailpit e isolamento entre duas barbearias).
+**Testes:** 122 testes no backend (61 novos), todos passando. Frontend: typecheck, lint e build sem erros. Ponta a ponta contra a stack em containers: 51 verificações, todas OK (inclui upload multipart pelo proxy, e-mail de convite no Mailpit e isolamento entre duas barbearias).
 
 **Problemas encontrados e resolvidos**
 - Next.js 16 com `cacheComponents`: `params` da rota dinâmica e `usePathname` no layout precisam de `<Suspense>` (o build falhava).
