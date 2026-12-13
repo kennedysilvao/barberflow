@@ -150,3 +150,9 @@ export function maskPhone(value: string): string {
 export function formatInstantDateTime(value: string): string {
   return dateTime.format(new Date(value));
 }
+
+/** Data de calendário "yyyy-mm-dd" → "dd/mm/aaaa", sem conversão de fuso. */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}

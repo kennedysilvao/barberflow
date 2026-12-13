@@ -34,10 +34,14 @@ function initials(name: string) {
 function SidebarNav({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
   const pathname = usePathname();
   const items = NAV_ITEMS.filter((i) => (i.superAdmin ? me.superAdmin : !i.permission || can(me, i.permission)));
+  // Item ativo = o de caminho mais longo que contém a página atual (evita destacar /app/plataforma e um subitem juntos).
+  const activeHref = items.map((i) => i.href)
+    .filter((h) => (h === "/app" ? pathname === "/app" : pathname === h || pathname.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav className="flex flex-col gap-1" aria-label="Menu principal">
       {items.map(({ label, href, icon: Icon, soon }) => {
-        const active = href === "/app" ? pathname === "/app" : pathname.startsWith(href);
+        const active = href === activeHref;
         if (soon) {
           return (
             <span

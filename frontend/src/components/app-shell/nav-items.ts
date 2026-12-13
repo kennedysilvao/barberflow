@@ -1,4 +1,5 @@
 import {
+  BadgeDollarSign,
   BarChart3,
   Building2,
   CalendarDays,
@@ -6,6 +7,7 @@ import {
   MessageCircle,
   ShieldCheck,
   Settings,
+  Store,
   Tag,
   type LucideIcon,
   Scissors,
@@ -38,6 +40,9 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Barbearia", href: "/app/barbearia", icon: Building2, permission: "TENANT_SETTINGS_MANAGE" },
   { label: "WhatsApp", href: "/app/whatsapp", icon: MessageCircle, permission: "WHATSAPP_MANAGE" },
   { label: "Configurações", href: "/app/configuracoes", icon: Settings, permission: "TENANT_SETTINGS_MANAGE" },
-  { label: "WhatsApp (plataforma)", href: "/app/plataforma/whatsapp", icon: ShieldCheck, superAdmin: true },
+  { label: "Plataforma", href: "/app/plataforma", icon: ShieldCheck, superAdmin: true },
+  { label: "Barbearias", href: "/app/plataforma/barbearias", icon: Store, superAdmin: true },
+  { label: "Planos", href: "/app/plataforma/planos", icon: BadgeDollarSign, superAdmin: true },
+  { label: "WhatsApp (plataforma)", href: "/app/plataforma/whatsapp", icon: MessageCircle, superAdmin: true },
   { label: "Minha conta", href: "/app/conta", icon: UserCircle },
 ];

@@ -105,6 +105,8 @@ const SKIP_LABEL: Record<string, string> = {
   DISABLED: "Mensagem desativada",
   NO_CONSENT: "Cliente sem autorização para WhatsApp",
   NOT_FOUND: "Agendamento não encontrado",
+  ACCOUNT_BLOCKED: "Barbearia bloqueada na plataforma",
+  PLAN_RESTRICTED: "O plano não inclui WhatsApp",
 };
 
 /** Situação de uma notificação em linguagem simples. */
