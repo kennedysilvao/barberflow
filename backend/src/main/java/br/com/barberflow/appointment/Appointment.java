@@ -132,6 +132,18 @@ public class Appointment extends TenantScopedEntity {
         this.manageTokenHash = hash;
     }
 
+    /**
+     * Exclusão de dados do cliente (LGPD): apaga textos livres que podem identificá-lo
+     * e invalida o link de gestão. Horário, serviço e valor ficam para o histórico.
+     */
+    void eraseCustomerData() {
+        this.notes = null;
+        if (cancelledBy == Actor.CUSTOMER) {
+            this.cancellationReason = null;
+        }
+        this.manageTokenHash = null;
+    }
+
     public UUID getCustomerId() { return customerId; }
     public UUID getBarberId() { return barberId; }
     public UUID getServiceId() { return serviceId; }

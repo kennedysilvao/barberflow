@@ -4,6 +4,7 @@ import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.shared.error.ApiException;
 import java.time.Clock;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,6 +72,10 @@ public class CustomerService {
     @Transactional
     public Customer update(UUID id, CustomerProfile profile, boolean whatsappOptIn) {
         Customer customer = require(id);
+        if (customer.isAnonymized()) {
+            throw ApiException.unprocessable("CUSTOMER_ANONYMIZED",
+                    "Os dados deste cliente foram excluídos e não podem ser editados.");
+        }
         if (customers.existsByPhoneAndIdNot(profile.phone(), id)) {
             throw phoneTaken();
         }
@@ -96,6 +101,47 @@ public class CustomerService {
             customer.setWhatsappConsent(true, ConsentSource.ONLINE_BOOKING, clock.instant());
         }
         return customer;
+    }
+
+    /**
+     * Exclui os dados pessoais do cliente (LGPD) e devolve o telefone que ele tinha,
+     * para que o chamador apague registros ligados ao número. Não audita: quem
+     * orquestra a exclusão registra o evento.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<String> anonymize(Customer customer) {
+        String phone = customer.getPhone();
+        customer.anonymize(clock.instant());
+        return Optional.ofNullable(phone);
+    }
+
+    /**
+     * Pedido de descadastro recebido pelo WhatsApp. A Meta pode omitir o nono dígito
+     * de celulares brasileiros; as duas formas são procuradas.
+     *
+     * @return o cliente cujo consentimento foi retirado, se havia algum
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Customer> revokeWhatsappConsent(String waPhone) {
+        for (String candidate : phoneVariants(waPhone)) {
+            Optional<Customer> found = customers.findByPhone(candidate).filter(Customer::isWhatsappOptIn);
+            if (found.isPresent()) {
+                found.get().setWhatsappConsent(false, null, clock.instant());
+                return found;
+            }
+        }
+        return Optional.empty();
+    }
+
+    static List<String> phoneVariants(String waPhone) {
+        if (waPhone == null || !waPhone.matches("55[0-9]{10,11}")) {
+            return List.of();
+        }
+        if (waPhone.length() == 12) {
+            // 55 + DDD + 8 dígitos: o cadastro pode ter o 9 de celular.
+            return List.of(waPhone, waPhone.substring(0, 4) + "9" + waPhone.substring(4));
+        }
+        return List.of(waPhone);
     }
 
     private static ApiException phoneTaken() {

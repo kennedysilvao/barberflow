@@ -50,6 +50,8 @@ spring:
     password: ${MAIL_PASSWORD:}
 
 server:
+  # Termina as requisições em andamento antes de desligar (deploy sem erros).
+  shutdown: graceful
   # Confia em X-Forwarded-* vindos de proxies internos (Next.js, load balancer).
   forward-headers-strategy: native
   error:
@@ -93,6 +95,12 @@ app:
   security:
     # Chave AES-256 (32 bytes em Base64) para criptografar credenciais externas (token da Meta).
     credentials-key: ${APP_CREDENTIALS_KEY:}
+    # Rotação: chave anterior, só durante a troca (os tokens são recifrados na inicialização).
+    credentials-key-previous: ${APP_CREDENTIALS_KEY_PREVIOUS:}
+    # Limite geral da API autenticada, por usuário.
+    api-rate-limit:
+      requests-per-user: 600
+      window: 1m
     login:
       # Falhas permitidas por e-mail (existente ou não) dentro da janela.
       max-failures-per-email: 5
@@ -108,6 +116,17 @@ app:
       window: 1h
       # Link de primeira senha para barbearias cadastradas pela plataforma.
       welcome-token-ttl: 72h
+  # LGPD: pedido de exclusão pelo link do cliente e prazos da política de retenção (docs/security.md).
+  privacy:
+    requests-per-ip: 10
+    request-window: 1h
+    retention-enabled: ${APP_RETENTION_ENABLED:true}
+    retention-cron: "0 30 3 * * *"
+    whatsapp-messages: 365d
+    conversations: 30d
+    finished-outbox: 90d
+    expired-tokens: 30d
+    audit-logs: 1825d
   team:
     # Validade do link de convite da equipe.
     invitation-ttl: 7d

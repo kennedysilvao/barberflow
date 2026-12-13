@@ -29,7 +29,7 @@ final class JsonSecurityHandlers {
     }
 
     /** As mensagens são constantes (sem entrada do usuário), por isso não há risco de injeção no JSON. */
-    private static void write(HttpServletResponse response, int status, String code, String detail) throws IOException {
+    static void write(HttpServletResponse response, int status, String code, String detail) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

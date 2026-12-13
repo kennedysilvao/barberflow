@@ -100,6 +100,11 @@ public class WhatsAppIntegration extends TenantScopedEntity {
         this.lastValidatedAt = now;
     }
 
+    /** Troca o valor cifrado pelo mesmo token recifrado com a chave nova (rotação). */
+    void replaceEncryptedToken(byte[] reencrypted) {
+        this.accessTokenEncrypted = reencrypted;
+    }
+
     /** Apaga as credenciais (o histórico de mensagens é mantido). */
     void disconnect() {
         this.status = IntegrationStatus.DISCONNECTED;

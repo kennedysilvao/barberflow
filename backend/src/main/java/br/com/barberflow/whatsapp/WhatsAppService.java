@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -35,13 +36,24 @@ public class WhatsAppService {
     private final WhatsAppTemplateRepository templates;
     private final WhatsAppMessageRepository messages;
     private final AuditService audit;
+    private final WhatsAppConversationRepository conversations;
 
     public WhatsAppService(WhatsAppIntegrationRepository integrations, WhatsAppTemplateRepository templates,
-                           WhatsAppMessageRepository messages, AuditService audit) {
+                           WhatsAppMessageRepository messages, AuditService audit,
+                           WhatsAppConversationRepository conversations) {
+        this.conversations = conversations;
         this.integrations = integrations;
         this.templates = templates;
         this.messages = messages;
         this.audit = audit;
+    }
+
+    /** Exclusão de dados do cliente: apaga o registro da última mensagem recebida do número. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void forgetContact(Collection<String> phones) {
+        if (!phones.isEmpty()) {
+            conversations.deleteByPhoneIn(phones);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -127,5 +139,16 @@ public class WhatsAppService {
         }
         return new TemplateView(purpose, stored.getName(), stored.getLanguage(), stored.getMetaStatus(),
                 stored.getCheckedAt(), true);
+    }
+
+    /** Retenção (contexto de sistema): registros de envio e janelas de conversa antigos. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purgeMessagesBefore(Instant cutoff) {
+        return messages.deleteOlderThan(cutoff);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purgeConversationsBefore(Instant cutoff) {
+        return conversations.deleteInactiveBefore(cutoff);
     }
 }

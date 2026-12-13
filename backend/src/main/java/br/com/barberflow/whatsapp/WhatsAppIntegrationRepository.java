@@ -21,4 +21,7 @@ public interface WhatsAppIntegrationRepository extends JpaRepository<WhatsAppInt
     List<WhatsAppIntegration> findAllByTenantIdIn(Collection<UUID> tenantIds);
 
     long countByStatus(IntegrationStatus status);
+
+    /** Somente em contexto de sistema: integrações com token gravado (rotação da chave). */
+    List<WhatsAppIntegration> findAllByAccessTokenEncryptedIsNotNull();
 }

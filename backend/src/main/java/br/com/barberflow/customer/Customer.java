@@ -42,6 +42,10 @@ public class Customer extends TenantScopedEntity {
     @Column(name = "whatsapp_opt_in_source", length = 20)
     private ConsentSource whatsappOptInSource;
 
+    /** Dados pessoais excluídos a pedido (LGPD). A linha fica só para o histórico. */
+    @Column(name = "anonymized_at")
+    private Instant anonymizedAt;
+
     protected Customer() {}
 
     public Customer(CustomerProfile profile) {
@@ -72,6 +76,27 @@ public class Customer extends TenantScopedEntity {
         }
     }
 
+    /** Nome exibido no histórico depois da exclusão dos dados. */
+    public static final String ANONYMIZED_NAME = "Cliente removido";
+
+    /**
+     * Exclui os dados pessoais (LGPD): nome genérico, sem contato, observações nem
+     * consentimento. Irreversível. Agendamentos continuam apontando para esta linha.
+     */
+    void anonymize(Instant now) {
+        this.name = ANONYMIZED_NAME;
+        this.phone = null;
+        this.email = null;
+        this.birthDate = null;
+        this.notes = null;
+        this.whatsappOptIn = false;
+        this.whatsappOptInAt = null;
+        this.whatsappOptInSource = null;
+        this.anonymizedAt = now;
+    }
+
+    public boolean isAnonymized() { return anonymizedAt != null; }
+    public Instant getAnonymizedAt() { return anonymizedAt; }
     public String getName() { return name; }
     public String getPhone() { return phone; }
     public String getEmail() { return email; }

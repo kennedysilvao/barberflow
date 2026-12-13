@@ -189,6 +189,10 @@ public class AppointmentService {
     @Transactional
     public AppointmentView bookByStaff(UUID customerId, BookingRequest request) {
         Customer customer = customers.require(customerId);
+        if (customer.isAnonymized()) {
+            throw ApiException.unprocessable("CUSTOMER_ANONYMIZED",
+                    "Os dados deste cliente foram excluídos. Cadastre-o novamente para agendar.");
+        }
         Appointment appointment = book(customer, request, AppointmentSource.STAFF);
         return view(appointment, tenants.zone());
     }
@@ -399,6 +403,29 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public long countOpenFrom(Instant from) {
         return appointments.countByStatusInAndStartsAtGreaterThanEqual(AppointmentStatus.OPEN, from);
+    }
+
+    // ================================================================ LGPD
+
+    /** O cliente tem agendamento pendente ou confirmado que ainda não terminou? */
+    @Transactional(readOnly = true)
+    public boolean hasOpenAppointments(UUID customerId) {
+        return appointments.existsByCustomerIdAndStatusInAndEndsAtAfter(customerId, AppointmentStatus.OPEN,
+                clock.instant());
+    }
+
+    /**
+     * Exclusão de dados do cliente: apaga observações e motivos escritos pelo cliente
+     * e invalida os links de gestão. Horários, serviços e valores ficam no histórico.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void eraseCustomerData(UUID customerId) {
+        List<Appointment> list = appointments.findAllByCustomerId(customerId);
+        list.forEach(Appointment::eraseCustomerData);
+        if (!list.isEmpty()) {
+            history.findAllByAppointmentIdIn(list.stream().map(Appointment::getId).toList())
+                    .forEach(AppointmentHistory::eraseCustomerReason);
+        }
     }
 
     // ================================================================ regras internas

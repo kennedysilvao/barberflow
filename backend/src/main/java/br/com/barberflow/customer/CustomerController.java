@@ -100,11 +100,11 @@ public class CustomerController {
 
     public record CustomerResponse(UUID id, String name, String phone, String email, LocalDate birthDate,
                                    String notes, boolean whatsappOptIn, Instant whatsappOptInAt,
-                                   ConsentSource whatsappOptInSource, Instant createdAt) {
+                                   ConsentSource whatsappOptInSource, Instant createdAt, Instant anonymizedAt) {
         public static CustomerResponse of(Customer c) {
             return new CustomerResponse(c.getId(), c.getName(), c.getPhone(), c.getEmail(), c.getBirthDate(),
                     c.getNotes(), c.isWhatsappOptIn(), c.getWhatsappOptInAt(), c.getWhatsappOptInSource(),
-                    c.getCreatedAt());
+                    c.getCreatedAt(), c.getAnonymizedAt());
         }
     }
 

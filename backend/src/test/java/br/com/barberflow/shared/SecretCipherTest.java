@@ -46,4 +46,30 @@ class SecretCipherTest {
                 .hasMessageContaining("32 bytes");
         assertThatThrownBy(() -> new SecretCipher("não é base64!")).hasMessageContaining("Base64");
     }
+
+    @Test
+    void rotationReadsTheOldKeyAndReencryptsWithTheNewOne() {
+        String oldKey = key(7);
+        String newKey = key(9);
+        byte[] legacy = new SecretCipher(oldKey).encrypt("EAAtoken-antigo", "whatsapp:a");
+
+        SecretCipher rotating = new SecretCipher(newKey, oldKey);
+        assertThat(rotating.hasPreviousKey()).isTrue();
+        assertThat(rotating.decrypt(legacy, "whatsapp:a")).isEqualTo("EAAtoken-antigo");
+        byte[] rotated = rotating.reencrypt(legacy, "whatsapp:a").orElseThrow();
+        // Depois da rotação, a chave antiga pode sair.
+        assertThat(new SecretCipher(newKey).decrypt(rotated, "whatsapp:a")).isEqualTo("EAAtoken-antigo");
+        assertThat(rotating.reencrypt(rotated, "whatsapp:a")).isEmpty();
+        // O contexto continua valendo: outra barbearia não abre o valor recifrado.
+        assertThatThrownBy(() -> rotating.decrypt(rotated, "whatsapp:b")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new SecretCipher("", oldKey)).hasMessageContaining("APP_CREDENTIALS_KEY");
+        assertThatThrownBy(() -> new SecretCipher(key(1), oldKey).reencrypt(
+                new SecretCipher(key(2)).encrypt("x", "c"), "c")).isInstanceOf(IllegalStateException.class);
+    }
+
+    private static String key(int seed) {
+        byte[] raw = new byte[32];
+        java.util.Arrays.fill(raw, (byte) seed);
+        return Base64.getEncoder().encodeToString(raw);
+    }
 }

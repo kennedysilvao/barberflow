@@ -70,4 +70,11 @@ public class AppointmentHistory extends TenantScopedEntity {
     public Actor getActorType() { return actorType; }
     public UUID getActorUserId() { return actorUserId; }
     public String getReason() { return reason; }
+
+    /** Exclusão de dados do cliente: o motivo escrito por ele pode identificá-lo. */
+    void eraseCustomerReason() {
+        if (actorType == Actor.CUSTOMER) {
+            this.reason = null;
+        }
+    }
 }

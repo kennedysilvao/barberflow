@@ -4,11 +4,15 @@ import br.com.barberflow.shared.error.ApiException;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.text.Normalizer;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -40,10 +44,12 @@ public class WhatsAppWebhookService {
     private final WhatsAppMessageRepository messages;
     private final WhatsAppConversationRepository conversations;
     private final TenantTransactions tx;
+    private final ApplicationEventPublisher events;
 
     public WhatsAppWebhookService(WhatsAppProperties properties, WhatsAppDirectory directory,
                                   WhatsAppMessageRepository messages, WhatsAppConversationRepository conversations,
-                                  TenantTransactions tx) {
+                                  TenantTransactions tx, ApplicationEventPublisher events) {
+        this.events = events;
         this.properties = properties;
         this.directory = directory;
         this.messages = messages;
@@ -132,6 +138,30 @@ public class WhatsAppWebhookService {
         Instant at = timestamp(inbound.path("timestamp"));
         conversations.findByPhone(from).ifPresentOrElse(c -> c.inbound(at),
                 () -> conversations.save(new WhatsAppConversation(from, at)));
+        if (isOptOut(inbound)) {
+            events.publishEvent(new WhatsAppOptOutReceived(from));
+        }
+    }
+
+    /** Palavras de descadastro aceitas (comparadas sem acento e sem diferenciar maiúsculas). */
+    static final Set<String> OPT_OUT_WORDS = Set.of("SAIR", "PARAR", "STOP", "DESCADASTRAR", "PARAR DE RECEBER", "CANCELAR MENSAGENS");
+
+    /** O texto é lido só em memória para reconhecer o pedido; nunca é gravado. */
+    static boolean isOptOut(JsonNode inbound) {
+        // Texto digitado ou botão de resposta rápida do modelo (ex.: "Parar de receber" -> "PARAR").
+        String body = switch (inbound.path("type").asString("")) {
+            case "text" -> inbound.path("text").path("body").asString("");
+            case "button" -> inbound.path("button").path("text").asString("");
+            case "interactive" -> inbound.path("interactive").path("button_reply").path("title").asString("");
+            default -> "";
+        };
+        if (body.isBlank() || body.length() > 40) {
+            return false;
+        }
+        String normalized = Normalizer.normalize(body.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[^A-Za-z ]", "").replaceAll("\\s+", " ")
+                .trim().toUpperCase(Locale.ROOT);
+        return OPT_OUT_WORDS.contains(normalized);
     }
 
     /** Timestamps da Meta são segundos Unix em texto; inválido = agora. */

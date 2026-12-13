@@ -1,10 +1,10 @@
 package br.com.barberflow.auth;
 
-import br.com.barberflow.shared.ratelimit.AttemptLimiter;
 import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.auth.security.UserSessions;
 import br.com.barberflow.shared.error.ApiException;
 import br.com.barberflow.shared.mail.EmailSender;
+import br.com.barberflow.shared.ratelimit.AttemptLimiter;
 import br.com.barberflow.shared.security.SecureTokens;
 import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Recuperação de senha por link enviado ao e-mail.
@@ -147,5 +149,11 @@ public class PasswordResetService {
     private static ApiException invalidToken() {
         return ApiException.unprocessable("INVALID_RESET_TOKEN",
                 "Link de redefinição inválido ou expirado. Solicite um novo.");
+    }
+
+    /** Retenção (contexto de sistema): links de senha vencidos. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purgeExpiredBefore(Instant cutoff) {
+        return tokens.deleteExpiredBefore(cutoff);
     }
 }

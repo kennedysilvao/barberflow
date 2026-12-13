@@ -4,12 +4,12 @@ import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.barber.Barber;
 import br.com.barberflow.barber.BarberService;
 import br.com.barberflow.shared.error.ApiException;
-import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.shared.security.AuthenticatedUser;
 import br.com.barberflow.shared.security.CurrentUser;
 import br.com.barberflow.shared.security.SecureTokens;
 import br.com.barberflow.shared.tenancy.TenantContext;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
+import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.team.InvitationMailer.InvitationMail;
 import br.com.barberflow.tenant.TenantService;
 import br.com.barberflow.user.MembershipStatus;
@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -181,5 +182,11 @@ public class TeamService {
         if (role != TenantRole.MANAGER && role != TenantRole.BARBER) {
             throw ApiException.unprocessable("INVALID_ROLE", "Perfil inválido. Escolha gerente ou barbeiro.");
         }
+    }
+
+    /** Retenção (contexto de sistema): convites vencidos (o e-mail do convidado sai do banco). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purgeInvitationsBefore(Instant cutoff) {
+        return invitations.deleteExpiredBefore(cutoff);
     }
 }

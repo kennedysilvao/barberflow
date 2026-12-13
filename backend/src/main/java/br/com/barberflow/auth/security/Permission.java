@@ -28,7 +28,9 @@ public enum Permission {
     DASHBOARD_VIEW(OWNER, MANAGER),
     /** Faturamento estimado. O gerente só tem se o proprietário permitir. */
     REVENUE_VIEW(OWNER, MANAGER),
-    WHATSAPP_MANAGE(OWNER);
+    WHATSAPP_MANAGE(OWNER),
+    /** Excluir dados pessoais de clientes (LGPD): irreversível, só o proprietário. */
+    CUSTOMER_DATA_ERASE(OWNER);
 
     private final Set<TenantRole> roles;
 

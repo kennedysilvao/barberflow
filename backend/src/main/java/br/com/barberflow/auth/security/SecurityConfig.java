@@ -1,6 +1,8 @@
 package br.com.barberflow.auth.security;
 
+import br.com.barberflow.shared.ratelimit.AttemptLimiter;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -49,7 +51,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, SessionStateLoader sessionStateLoader,
-                                    CookieCsrfTokenRepository csrfTokenRepository) throws Exception {
+                                    CookieCsrfTokenRepository csrfTokenRepository, AttemptLimiter limiter,
+                                    ApiRateLimitProperties rateLimit) throws Exception {
         // Carrega o token CSRF em toda requisição, garantindo que o cookie exista.
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
@@ -81,7 +84,9 @@ public class SecurityConfig {
                     .requestMatchers("/api/admin/**").hasRole("SUPER_ADMIN")
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().denyAll())
-            .addFilterBefore(new SessionValidationFilter(sessionStateLoader), AuthorizationFilter.class);
+            .addFilterBefore(new SessionValidationFilter(sessionStateLoader), AuthorizationFilter.class)
+            // Mesma posição, depois da validação da sessão (a ordem de inclusão é mantida).
+            .addFilterBefore(new ApiRateLimitFilter(limiter, rateLimit), AuthorizationFilter.class);
         return http.build();
     }
 
@@ -90,10 +95,15 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
+    /**
+     * O cookie XSRF-TOKEN segue a regra do cookie de sessão: Secure em produção. Sem
+     * isso, atrás do proxy (que fala HTTP com o backend) ele sairia sem Secure.
+     */
     @Bean
-    CookieCsrfTokenRepository csrfTokenRepository() {
+    CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${server.servlet.session.cookie.secure:true}") boolean secureCookie) {
         CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-        repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/"));
+        repository.setCookieCustomizer(cookie -> cookie.sameSite("Lax").path("/").secure(secureCookie));
         return repository;
     }
 

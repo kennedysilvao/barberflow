@@ -2,6 +2,7 @@ package br.com.barberflow.audit;
 
 import br.com.barberflow.shared.security.CurrentUser;
 import br.com.barberflow.shared.tenancy.TenantContext;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -34,5 +35,11 @@ public class AuditService {
     public void recordFor(UUID tenantId, UUID actorUserId, String action, String entityType, UUID entityId,
                           Map<String, Object> details) {
         repository.save(new AuditLog(tenantId, actorUserId, action, entityType, entityId, details));
+    }
+
+    /** Retenção: apaga eventos anteriores ao corte. Só em contexto de sistema. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int purgeBefore(Instant cutoff) {
+        return repository.deleteOlderThan(cutoff);
     }
 }
