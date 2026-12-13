@@ -73,6 +73,10 @@ public class Appointment extends TenantScopedEntity {
     @Column(name = "manage_token_hash")
     private byte[] manageTokenHash;
 
+    /** Quando o horário foi definido pela última vez (criação ou remarcação). */
+    @Column(name = "schedule_changed_at", nullable = false)
+    private Instant scheduleChangedAt;
+
     protected Appointment() {}
 
     public Appointment(UUID customerId, UUID barberId, ServiceOffering service, Instant startsAt,
@@ -101,6 +105,9 @@ public class Appointment extends TenantScopedEntity {
     }
 
     void moveTo(UUID barberId, Instant startsAt) {
+        if (!startsAt.equals(this.startsAt)) {
+            this.scheduleChangedAt = Instant.now();
+        }
         this.barberId = barberId;
         this.startsAt = startsAt;
         this.endsAt = startsAt.plusSeconds(durationMinutes * 60L);
@@ -140,4 +147,5 @@ public class Appointment extends TenantScopedEntity {
     public Actor getCancelledBy() { return cancelledBy; }
     public Instant getCancelledAt() { return cancelledAt; }
     public UUID getCreatedBy() { return createdBy; }
+    public Instant getScheduleChangedAt() { return scheduleChangedAt; }
 }

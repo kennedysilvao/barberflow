@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -87,11 +88,13 @@ public class AppointmentService {
     private final BarberService barbers;
     private final CustomerService customers;
     private final TenantService tenants;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, AppointmentHistoryRepository history,
                               AvailabilityService availability, CatalogService catalog, BarberService barbers,
-                              CustomerService customers, TenantService tenants, Clock clock) {
+                              CustomerService customers, TenantService tenants, ApplicationEventPublisher events,
+                              Clock clock) {
         this.appointments = appointments;
         this.history = history;
         this.availability = availability;
@@ -99,6 +102,7 @@ public class AppointmentService {
         this.barbers = barbers;
         this.customers = customers;
         this.tenants = tenants;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -356,6 +360,30 @@ public class AppointmentService {
         return appointment.getStartsAt().minus(Duration.ofHours(hours));
     }
 
+    // ================================================================ uso interno (outros módulos)
+
+    /**
+     * Agendamento com dados de exibição, SEM verificação de escopo do usuário: para
+     * processos internos (notificações) já no contexto do tenant. Não expor em controller.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<AppointmentView> findInternal(UUID id) {
+        return appointments.findById(id).map(a -> view(a, tenants.zone()));
+    }
+
+    /** Vários agendamentos com dados de exibição, sem verificação de escopo (uso interno). */
+    @Transactional(readOnly = true)
+    public List<AppointmentView> findAllInternal(java.util.Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : views(appointments.findAllById(ids), tenants.zone());
+    }
+
+    /** Confirmados que começam em [from, to). */
+    @Transactional(readOnly = true)
+    public List<Appointment> confirmedStartingBetween(Instant from, Instant to) {
+        return appointments.findAllByStatusAndStartsAtGreaterThanEqualAndStartsAtLessThan(
+                AppointmentStatus.CONFIRMED, from, to);
+    }
+
     // ================================================================ regras internas
 
     private Rules rules(AppointmentSource source) {
@@ -458,8 +486,12 @@ public class AppointmentService {
 
     private void record(Appointment appointment, HistoryEvent event, AppointmentStatus from,
                         Instant previousStart, UUID previousBarber, Actor actor, String reason) {
-        history.save(new AppointmentHistory(appointment.getId(), event, from, appointment.getStatus(), previousStart,
-                previousBarber, actor, actor == Actor.STAFF ? currentUserId() : null, reason));
+        AppointmentHistory entry = history.save(new AppointmentHistory(appointment.getId(), event, from,
+                appointment.getStatus(), previousStart, previousBarber, actor,
+                actor == Actor.STAFF ? currentUserId() : null, reason));
+        boolean barberChanged = previousBarber != null && !previousBarber.equals(appointment.getBarberId());
+        events.publishEvent(new AppointmentEvent(appointment.getId(), entry.getId(), event, from,
+                appointment.getStatus(), appointment.getCustomerId(), appointment.getStartsAt(), barberChanged));
     }
 
     private Appointment requireVisible(UUID id) {

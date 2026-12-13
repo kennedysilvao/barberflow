@@ -87,6 +87,8 @@ app:
   mail:
     from: ${MAIL_FROM:BarberFlow <nao-responda@barberflow.local>}
   security:
+    # Chave AES-256 (32 bytes em Base64) para criptografar credenciais externas (token da Meta).
+    credentials-key: ${APP_CREDENTIALS_KEY:}
     login:
       # Falhas permitidas por e-mail (existente ou não) dentro da janela.
       max-failures-per-email: 5
@@ -114,6 +116,26 @@ app:
     # Link de gestão do cliente (consulta e cancelamento).
     lookups-per-ip: 30
     lookup-window: 10m
+  # Cloud API do WhatsApp (Meta). Ver docs/whatsapp.md.
+  whatsapp:
+    graph-base-url: ${META_GRAPH_BASE_URL:https://graph.facebook.com}
+    graph-api-version: ${META_GRAPH_API_VERSION:v23.0}
+    # App Secret do app da Meta (assinatura dos webhooks) e token de verificação da URL.
+    app-secret: ${META_APP_SECRET:}
+    webhook-verify-token: ${META_WEBHOOK_VERIFY_TOKEN:}
+    connect-timeout: 5s
+    read-timeout: 15s
+  notifications:
+    jobs-enabled: ${APP_NOTIFICATION_JOBS_ENABLED:true}
+    dispatch-interval: PT5S
+    reminder-interval: PT1M
+    # Até 20 envios por rodada de 5 s por instância (bem abaixo do limite da Cloud API).
+    batch-size: 20
+    max-attempts: 5
+    retry-delays: 1m,5m,15m,1h
+    lease: 5m
+    not-ready-delay: 10m
+    reminder-lateness: 1h
 
 ---
 spring:

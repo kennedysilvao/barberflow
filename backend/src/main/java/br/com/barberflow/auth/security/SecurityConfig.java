@@ -42,6 +42,7 @@ public class SecurityConfig {
             "/api/auth/invitations/preview",
             "/api/auth/invitations/accept",
             "/api/public/**",
+            "/api/webhooks/**",
             "/actuator/health", "/actuator/health/**",
             "/api/docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
@@ -55,6 +56,8 @@ public class SecurityConfig {
 
         http
             .csrf(csrf -> csrf
+                    // Webhooks são chamados pela Meta (sem cookie); a proteção é a assinatura HMAC.
+                    .ignoringRequestMatchers("/api/webhooks/**")
                     .csrfTokenRepository(csrfTokenRepository)
                     .csrfTokenRequestHandler(csrfHandler))
             .cors(AbstractHttpConfigurer::disable)

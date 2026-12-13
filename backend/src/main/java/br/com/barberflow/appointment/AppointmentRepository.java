@@ -29,6 +29,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     long countByCustomerIdAndSourceAndStatusInAndStartsAtAfter(
             UUID customerId, AppointmentSource source, Collection<AppointmentStatus> statuses, Instant after);
 
+    List<Appointment> findAllByStatusAndStartsAtGreaterThanEqualAndStartsAtLessThan(
+            AppointmentStatus status, Instant from, Instant to);
+
     /** Somente em contexto de sistema (o hash é único globalmente). */
     Optional<Appointment> findByManageTokenHash(byte[] hash);
 }
