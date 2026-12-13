@@ -145,3 +145,8 @@ export function maskPhone(value: string): string {
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
+
+/** Instante (UTC) vindo da API, exibido no fuso do navegador: "10/01/2027 09:00". */
+export function formatInstantDateTime(value: string): string {
+  return dateTime.format(new Date(value));
+}

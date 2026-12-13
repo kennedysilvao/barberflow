@@ -2,6 +2,8 @@ import {
   Building2,
   CalendarDays,
   LayoutDashboard,
+  MessageCircle,
+  ShieldCheck,
   Settings,
   Tag,
   type LucideIcon,
@@ -20,6 +22,8 @@ export interface NavItem {
   permission?: Permission;
   /** Funcionalidade de uma fase futura (exibida desabilitada). */
   soon?: boolean;
+  /** Visível somente para a equipe da plataforma (SUPER_ADMIN). */
+  superAdmin?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -30,6 +34,8 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Serviços", href: "/app/servicos", icon: Tag, permission: "SERVICES_MANAGE" },
   { label: "Equipe", href: "/app/equipe", icon: Users, permission: "TEAM_VIEW" },
   { label: "Barbearia", href: "/app/barbearia", icon: Building2, permission: "TENANT_SETTINGS_MANAGE" },
+  { label: "WhatsApp", href: "/app/whatsapp", icon: MessageCircle, permission: "WHATSAPP_MANAGE" },
   { label: "Configurações", href: "/app/configuracoes", icon: Settings, permission: "TENANT_SETTINGS_MANAGE" },
+  { label: "WhatsApp (plataforma)", href: "/app/plataforma/whatsapp", icon: ShieldCheck, superAdmin: true },
   { label: "Minha conta", href: "/app/conta", icon: UserCircle },
 ];

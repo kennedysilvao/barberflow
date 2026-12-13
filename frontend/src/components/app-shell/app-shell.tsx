@@ -33,7 +33,7 @@ function initials(name: string) {
 
 function SidebarNav({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((i) => !i.permission || can(me, i.permission));
+  const items = NAV_ITEMS.filter((i) => (i.superAdmin ? me.superAdmin : !i.permission || can(me, i.permission)));
   return (
     <nav className="flex flex-col gap-1" aria-label="Menu principal">
       {items.map(({ label, href, icon: Icon, soon }) => {

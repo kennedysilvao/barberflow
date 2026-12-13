@@ -21,10 +21,23 @@ export default function HomePage() {
 
   if (me?.superAdmin && !me.tenant) {
     return (
-      <PageHeader
-        title={`Olá, ${firstName}`}
-        description="Você está conectado como administrador da plataforma. O painel administrativo chega na Fase 6."
-      />
+      <div className="max-w-4xl">
+        <PageHeader
+          title={`Olá, ${firstName}`}
+          description="Você está conectado como administrador da plataforma. O painel completo da plataforma chega na Fase 6."
+        />
+        <Card>
+          <CardHeader>
+            <CardTitle>WhatsApp das barbearias</CardTitle>
+            <CardDescription>Configure e valide a Cloud API de cada barbearia e acompanhe as falhas de envio.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/app/plataforma/whatsapp" className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Abrir <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
