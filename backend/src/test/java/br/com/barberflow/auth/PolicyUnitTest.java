@@ -53,10 +53,20 @@ class PolicyUnitTest {
 
     @Test
     void ownerCanRevokeBarberManagementFromManagers() {
-        assertThat(Permission.resolve(TenantRole.MANAGER, true)).contains(Permission.BARBERS_MANAGE);
-        assertThat(Permission.resolve(TenantRole.MANAGER, false)).doesNotContain(Permission.BARBERS_MANAGE)
+        assertThat(Permission.resolve(TenantRole.MANAGER, true, false)).contains(Permission.BARBERS_MANAGE);
+        assertThat(Permission.resolve(TenantRole.MANAGER, false, false)).doesNotContain(Permission.BARBERS_MANAGE)
                 .contains(Permission.APPOINTMENTS_MANAGE);
-        assertThat(Permission.resolve(TenantRole.OWNER, false)).contains(Permission.BARBERS_MANAGE);
+        assertThat(Permission.resolve(TenantRole.OWNER, false, false)).contains(Permission.BARBERS_MANAGE);
+    }
+
+    @Test
+    void revenueIsHiddenFromManagersUnlessTheOwnerAllows() {
+        assertThat(Permission.resolve(TenantRole.MANAGER, true, false))
+                .contains(Permission.DASHBOARD_VIEW).doesNotContain(Permission.REVENUE_VIEW);
+        assertThat(Permission.resolve(TenantRole.MANAGER, true, true)).contains(Permission.REVENUE_VIEW);
+        assertThat(Permission.resolve(TenantRole.OWNER, false, false)).contains(Permission.REVENUE_VIEW);
+        assertThat(Permission.resolve(TenantRole.BARBER, true, true))
+                .doesNotContain(Permission.DASHBOARD_VIEW, Permission.REVENUE_VIEW);
     }
 
     @Test

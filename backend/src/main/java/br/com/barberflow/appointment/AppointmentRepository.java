@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /** Consultas filtradas automaticamente pelo tenant atual ({@code @TenantId}). */
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
@@ -31,6 +33,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     List<Appointment> findAllByStatusAndStartsAtGreaterThanEqualAndStartsAtLessThan(
             AppointmentStatus status, Instant from, Instant to);
+
+    /** Projeção para indicadores: agendamentos que começam em [from, to), em ordem cronológica. */
+    @Query("""
+            select new br.com.barberflow.appointment.AppointmentFact(a.id, a.startsAt, a.status, a.source,
+                a.cancelledBy, a.barberId, a.serviceId, a.serviceName, a.priceCents, a.customerId)
+            from Appointment a
+            where a.startsAt >= :from and a.startsAt < :to
+            order by a.startsAt asc, a.id asc""")
+    List<AppointmentFact> findFacts(@Param("from") Instant from, @Param("to") Instant to);
+
+    long countByStatusInAndStartsAtGreaterThanEqual(Collection<AppointmentStatus> statuses, Instant from);
 
     /** Somente em contexto de sistema (o hash é único globalmente). */
     Optional<Appointment> findByManageTokenHash(byte[] hash);

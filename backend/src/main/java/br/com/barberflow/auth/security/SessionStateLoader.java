@@ -57,10 +57,11 @@ public class SessionStateLoader {
                     .filter(m -> m.isActive() && m.getTenantId().equals(principal.tenantId()))
                     .filter(m -> tenants.findById(m.getTenantId()).map(Tenant::isActive).orElse(false))
                     .map(m -> {
-                        boolean managerCanManageBarbers = settings.findById(m.getTenantId())
-                                .map(TenantSettings::isManagerCanManageBarbers).orElse(false);
+                        Optional<TenantSettings> options = settings.findById(m.getTenantId());
                         return new SessionState(principal.withTenantRole(m.getRole().name()),
-                                Permission.resolve(m.getRole(), managerCanManageBarbers));
+                                Permission.resolve(m.getRole(),
+                                        options.map(TenantSettings::isManagerCanManageBarbers).orElse(false),
+                                        options.map(TenantSettings::isManagerCanViewRevenue).orElse(false)));
                     });
         });
     }

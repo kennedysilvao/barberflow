@@ -65,7 +65,8 @@ public class TenantService {
         current.update(rules);
         tenant.changeTimezone(timezone);
         audit.record("TENANT_SETTINGS_UPDATED", "tenant", tenant.getId(),
-                Map.of("timezone", timezone, "managerCanManageBarbers", rules.managerCanManageBarbers()));
+                Map.of("timezone", timezone, "managerCanManageBarbers", rules.managerCanManageBarbers(),
+                        "managerCanViewRevenue", rules.managerCanViewRevenue()));
         return new SettingsView(current, timezone);
     }
 

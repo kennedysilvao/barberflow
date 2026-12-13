@@ -42,6 +42,9 @@ public class TenantSettings {
     @Column(name = "manager_can_manage_barbers", nullable = false)
     private boolean managerCanManageBarbers = true;
 
+    @Column(name = "manager_can_view_revenue", nullable = false)
+    private boolean managerCanViewRevenue = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -74,6 +77,7 @@ public class TenantSettings {
         this.cancellationMinHours = rules.cancellationMinHours();
         this.slotIntervalMinutes = rules.slotIntervalMinutes();
         this.managerCanManageBarbers = rules.managerCanManageBarbers();
+        this.managerCanViewRevenue = rules.managerCanViewRevenue();
     }
 
     public UUID getTenantId() { return tenantId; }
@@ -83,4 +87,5 @@ public class TenantSettings {
     public int getCancellationMinHours() { return cancellationMinHours; }
     public int getSlotIntervalMinutes() { return slotIntervalMinutes; }
     public boolean isManagerCanManageBarbers() { return managerCanManageBarbers; }
+    public boolean isManagerCanViewRevenue() { return managerCanViewRevenue; }
 }

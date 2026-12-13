@@ -9,6 +9,10 @@ public final class Settings {
     private Settings() {}
 
     public static Map<String, Object> body(boolean managerCanManageBarbers) {
+        return body(managerCanManageBarbers, false);
+    }
+
+    public static Map<String, Object> body(boolean managerCanManageBarbers, boolean managerCanViewRevenue) {
         Map<String, Object> body = new HashMap<>();
         body.put("autoConfirmAppointments", true);
         body.put("minAdvanceMinutes", 60);
@@ -16,6 +20,7 @@ public final class Settings {
         body.put("cancellationMinHours", 2);
         body.put("slotIntervalMinutes", 15);
         body.put("managerCanManageBarbers", managerCanManageBarbers);
+        body.put("managerCanViewRevenue", managerCanViewRevenue);
         body.put("timezone", "America/Sao_Paulo");
         return body;
     }

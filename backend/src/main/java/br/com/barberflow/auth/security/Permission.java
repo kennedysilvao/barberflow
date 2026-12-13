@@ -26,6 +26,8 @@ public enum Permission {
     APPOINTMENTS_OWN(OWNER, MANAGER, BARBER),
     CUSTOMERS_MANAGE(OWNER, MANAGER),
     DASHBOARD_VIEW(OWNER, MANAGER),
+    /** Faturamento estimado. O gerente só tem se o proprietário permitir. */
+    REVENUE_VIEW(OWNER, MANAGER),
     WHATSAPP_MANAGE(OWNER);
 
     private final Set<TenantRole> roles;
@@ -38,10 +40,14 @@ public enum Permission {
      * Permissões efetivas do perfil considerando as opções da barbearia
      * (ex.: o proprietário pode retirar do gerente a gestão de barbeiros).
      */
-    public static Set<Permission> resolve(TenantRole role, boolean managerCanManageBarbers) {
+    public static Set<Permission> resolve(TenantRole role, boolean managerCanManageBarbers,
+                                          boolean managerCanViewRevenue) {
         Set<Permission> permissions = forRole(role);
         if (role == MANAGER && !managerCanManageBarbers) {
             permissions.remove(BARBERS_MANAGE);
+        }
+        if (role == MANAGER && !managerCanViewRevenue) {
+            permissions.remove(REVENUE_VIEW);
         }
         return permissions;
     }

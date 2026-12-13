@@ -86,6 +86,7 @@ public class TenantController {
             @NotNull @Min(value = 0, message = "Use de 0 a 168 horas.") @Max(value = 168, message = "Use de 0 a 168 horas.") Integer cancellationMinHours,
             @NotNull Integer slotIntervalMinutes,
             @NotNull Boolean managerCanManageBarbers,
+            @NotNull Boolean managerCanViewRevenue,
             @NotBlank(message = "Informe o fuso horário.") String timezone) {
 
         private static final List<Integer> SLOT_INTERVALS = List.of(5, 10, 15, 20, 30, 60);
@@ -95,18 +96,18 @@ public class TenantController {
                 throw ApiException.unprocessable("INVALID_SLOT_INTERVAL", "Intervalo entre horários inválido.");
             }
             return new BookingRules(autoConfirmAppointments, minAdvanceMinutes, maxDaysAhead, cancellationMinHours,
-                    slotIntervalMinutes, managerCanManageBarbers);
+                    slotIntervalMinutes, managerCanManageBarbers, managerCanViewRevenue);
         }
     }
 
     public record SettingsResponse(boolean autoConfirmAppointments, int minAdvanceMinutes, int maxDaysAhead,
                                    int cancellationMinHours, int slotIntervalMinutes, boolean managerCanManageBarbers,
-                                   String timezone, List<String> availableTimezones) {
+                                   boolean managerCanViewRevenue, String timezone, List<String> availableTimezones) {
         static SettingsResponse of(TenantService.SettingsView v) {
             TenantSettings s = v.settings();
             return new SettingsResponse(s.isAutoConfirmAppointments(), s.getMinAdvanceMinutes(), s.getMaxDaysAhead(),
                     s.getCancellationMinHours(), s.getSlotIntervalMinutes(), s.isManagerCanManageBarbers(),
-                    v.timezone(), TimeZones.BRAZIL);
+                    s.isManagerCanViewRevenue(), v.timezone(), TimeZones.BRAZIL);
         }
     }
 

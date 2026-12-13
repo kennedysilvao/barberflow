@@ -384,6 +384,23 @@ public class AppointmentService {
                 AppointmentStatus.CONFIRMED, from, to);
     }
 
+    // ================================================================ indicadores
+
+    /**
+     * Todos os agendamentos da barbearia que começam em [from, to), sem filtro de barbeiro.
+     * Quem chama controla o acesso (indicadores exigem {@code DASHBOARD_VIEW}).
+     */
+    @Transactional(readOnly = true)
+    public List<AppointmentFact> factsBetween(Instant from, Instant to) {
+        return appointments.findFacts(from, to);
+    }
+
+    /** Agendamentos ainda em aberto (pendentes ou confirmados) a partir do instante. */
+    @Transactional(readOnly = true)
+    public long countOpenFrom(Instant from) {
+        return appointments.countByStatusInAndStartsAtGreaterThanEqual(AppointmentStatus.OPEN, from);
+    }
+
     // ================================================================ regras internas
 
     private Rules rules(AppointmentSource source) {

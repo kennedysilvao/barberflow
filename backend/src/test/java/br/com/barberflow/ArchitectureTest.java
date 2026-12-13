@@ -87,7 +87,8 @@ class ArchitectureTest {
                         "br.com.barberflow.schedule..", "br.com.barberflow.team..",
                         "br.com.barberflow.media..", "br.com.barberflow.customer..",
                         "br.com.barberflow.appointment..", "br.com.barberflow.booking..",
-                        "br.com.barberflow.whatsapp..", "br.com.barberflow.notification..")
+                        "br.com.barberflow.whatsapp..", "br.com.barberflow.notification..",
+                        "br.com.barberflow.dashboard..")
                 .check(classes);
     }
 

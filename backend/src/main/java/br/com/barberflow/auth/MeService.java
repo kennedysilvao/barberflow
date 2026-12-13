@@ -39,7 +39,8 @@ public class MeService {
             Tenant t = loaded.tenant();
             tenant = new TenantInfo(t.getId(), t.getSlug(), t.getTradeName(), user.tenantRole());
             permissions = Permission.resolve(TenantRole.valueOf(user.tenantRole()),
-                            loaded.settings().settings().isManagerCanManageBarbers())
+                            loaded.settings().settings().isManagerCanManageBarbers(),
+                            loaded.settings().settings().isManagerCanViewRevenue())
                     .stream().map(Enum::name).sorted().toList();
         }
         return new MeResponse(new UserInfo(user.userId(), user.fullName(), user.email()),

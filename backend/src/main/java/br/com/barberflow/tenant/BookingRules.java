@@ -7,4 +7,5 @@ public record BookingRules(
         int maxDaysAhead,
         int cancellationMinHours,
         int slotIntervalMinutes,
-        boolean managerCanManageBarbers) {}
+        boolean managerCanManageBarbers,
+        boolean managerCanViewRevenue) {}
