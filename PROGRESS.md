@@ -9,7 +9,7 @@
 | 4. WhatsApp | ✅ Concluída | 2026-12-12 |
 | 5. Dashboard | ✅ Concluída | 2026-12-12 |
 | 6. Administração SaaS | ✅ Concluída | 2026-12-12 |
-| 7. Qualidade e lançamento | ⏳ Aguardando autorização | |
+| 7. Qualidade e lançamento | ✅ Concluída | 2026-12-12 |
 
 ## Fase 1 — Fundação (2026-12-12)
 
@@ -210,6 +210,54 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 - Outros SUPER_ADMIN além do primeiro continuam manuais (SQL).
 - Cobrança automática e gateway ficam fora do MVP, como pedido.
 
+## Fase 7 — Qualidade e lançamento (2026-12-12)
+
+**Entregue**
+- **LGPD:**
+  - pedido de exclusão pelo link do agendamento, com atendimento ou recusa fundamentada pelo proprietário (cartão em Clientes) e exclusão direta pela ficha do cliente;
+  - anonimização preserva agendamentos sem dados pessoais;
+  - descadastro respondendo "SAIR" no WhatsApp;
+  - limpeza diária por prazo de retenção;
+  - páginas `/privacidade` e `/termos` (modelos) com links no cadastro, convite, agendamento e rodapé;
+  - Flyway V7.
+- **Segurança:**
+  - limite geral de 600 requisições/min por usuário (429);
+  - rotação da chave de credenciais sem reconfigurar integrações;
+  - Content-Security-Policy;
+  - cookie XSRF `Secure`;
+  - verificação de prontidão no perfil `prod`;
+  - desligamento gracioso.
+- **Revisão multi-tenant:** inventário automático das 99 rotas. Cada rota precisa estar classificada, e toda rota de dados de barbearia aponta para o teste cross-tenant que a cobre. Também verifica 401 sem sessão e 403 da plataforma para o proprietário.
+- **Produção:**
+  - compose com Caddy (HTTPS automático, HSTS, IP real, actuator bloqueado);
+  - scripts de backup e restauração;
+  - healthcheck do frontend;
+  - `.env.production.example`.
+- **Documentação:**
+  - guia de publicação completo;
+  - prazos de retenção e direitos do titular em `security.md`;
+  - API, banco, arquitetura, testes e variáveis atualizados.
+
+**Testes:** 206 testes no backend (14 novos), todos passando. Frontend: typecheck, lint e build sem erros. `npm audit`: 0 vulnerabilidades.
+
+**Ponta a ponta:**
+- Fase 7: 49 verificações OK.
+- Roteiros das Fases 2 a 6 repetidos: 272 verificações OK.
+- Navegador Edge headless: 14 páginas no desktop e no celular, sem erros de console ou CSP e sem rolagem horizontal; fluxo de exclusão do link até o proprietário.
+- Backup e restauração na base local: dados revertidos, RLS e privilégios intactos.
+
+**Problemas encontrados e resolvidos**
+- Os roteiros antigos de ponta a ponta tinham defeitos (campo novo da Fase 5 ausente, telefone fixo entre execuções, consultas sem filtro de barbearia, contador do simulador da Meta reiniciado). A aplicação estava correta.
+- O primeiro teste do limite geral não chegou ao 429 porque disparava as requisições devagar e o token bucket recarregava no meio. O filtro estava correto. Criado teste de integração na cadeia real e rajada concorrente no ponta a ponta.
+- O padrão `.env.*` do `.gitignore` escondia o `.env.production.example`. Adicionada a exceção.
+
+**Pendências (configuração externa)**
+- Credenciais reais da Meta (WABA, número, modelos aprovados) e webhook no domínio final.
+- SMTP transacional com SPF/DKIM.
+- Domínio, DNS e servidor.
+- Revisão jurídica e preenchimento dos textos de privacidade e termos.
+- Antes de escalar o backend para mais de uma instância: Bucket4j distribuído.
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
@@ -237,3 +285,9 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 - Limites do plano barram só o que é novo; rebaixar o plano não desativa barbeiros nem acessos.
 - Slug não é alterado pelo administrador (quebraria links já divulgados).
 - Preço do plano é informativo; não há cobrança automática.
+- Exclusão de cliente por anonimização (a linha fica, sem dados pessoais), para não distorcer agenda e indicadores.
+- Exclusão só pelo proprietário e só sem agendamento em aberto no futuro.
+- Descadastro por palavra-chave no WhatsApp, lida em memória (nada do texto é gravado).
+- Prazos de retenção configuráveis; padrão de 5 anos para auditoria (a confirmar juridicamente).
+- CSP estática por causa da pré-renderização parcial do Next.js (sem nonce).
+- Produção em um servidor com Docker Compose e Caddy; limites por instância até haver Bucket4j distribuído.

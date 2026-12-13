@@ -210,3 +210,28 @@ Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
 | `INVALID_SUBSCRIPTION_DATES` | 422 | "Pago até" anterior ao fim do teste |
 | `REASON_REQUIRED` | 422 | Bloqueio sem motivo |
 | `OWNER_NOT_FOUND` | 422 | Reenvio de acesso para barbearia sem proprietário ativo |
+
+## Fase 7 — Privacidade (LGPD) e limites
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| POST | `/api/public/appointments/data-deletion` | pública (token) | Corpo `{ "token" }` (o mesmo do link de gestão). Registra o pedido de exclusão do cliente e responde **202**. Repetir não cria outro pedido. Token desconhecido → 404. Limite de 10 pedidos por IP por hora |
+| GET | `/api/privacy/requests?status` | `CUSTOMER_DATA_ERASE` (proprietário) | Pedidos de exclusão da barbearia (`PENDING`, `COMPLETED`, `REJECTED`; sem filtro, os 200 mais recentes) |
+| POST | `/api/privacy/customers/{customerId}/anonymize` | `CUSTOMER_DATA_ERASE` | Exclui os dados pessoais do cliente: nome vira "Cliente removido"; telefone, e-mail, nascimento, observações e autorização de WhatsApp são apagados, assim como observações e motivos do cliente nos agendamentos. A conversa do WhatsApp é esquecida. Conclui o pedido pendente ou registra um pedido da equipe. Os agendamentos ficam, sem dados pessoais, para os indicadores |
+| POST | `/api/privacy/requests/{id}/reject` | `CUSTOMER_DATA_ERASE` | Recusa um pedido pendente com motivo obrigatório (até 300 caracteres), ex.: obrigação legal de guarda |
+
+`customer.phone` passou a poder ser `null` (cliente anonimizado), e o cliente ganhou `anonymizedAt`. Cliente anonimizado não pode ser editado nem receber novos agendamentos da equipe.
+
+**Descadastro pelo WhatsApp.** Uma mensagem recebida com `SAIR`, `PARAR`, `STOP`, `DESCADASTRAR`, `PARAR DE RECEBER` ou `CANCELAR MENSAGENS` (texto ou botão, sem diferença de acento ou maiúsculas) retira a autorização do cliente com aquele telefone e cancela os envios pendentes. O texto é lido só em memória.
+
+**Limite geral.** Cada usuário autenticado tem até 600 requisições por minuto em toda a API (`app.security.api-rate-limit`). Acima disso: **429** `TOO_MANY_REQUESTS` com o header `Retry-After` (segundos).
+
+### Códigos de erro novos
+
+| Código | Status | Quando |
+|---|---|---|
+| `CUSTOMER_ANONYMIZED` | 409 / 422 | Anonimizar de novo (409); editar ou agendar para cliente já anonimizado (422) |
+| `CUSTOMER_HAS_OPEN_APPOINTMENTS` | 422 | Cliente ainda tem agendamento pendente ou confirmado no futuro: cancele antes |
+| `REQUEST_ALREADY_RESOLVED` | 409 | Recusar pedido que já foi atendido ou recusado |
+| `REASON_REQUIRED` | 422 | Recusa sem motivo |
+| `TOO_MANY_REQUESTS` | 429 | Limite geral por usuário ou limite das rotas públicas |

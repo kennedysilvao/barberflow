@@ -33,6 +33,8 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `APP_NOTIFICATION_JOBS_ENABLED` | `true` | Liga os processos de envio e lembretes |
 | `APP_BOOTSTRAP_ADMIN_EMAIL` | vazio | Se preenchido e o e-mail ainda não existir, cria o primeiro SUPER_ADMIN na inicialização e envia por e-mail o link para ele definir a senha. Nunca promove uma conta existente |
 | `APP_BOOTSTRAP_ADMIN_NAME` | `Administrador da plataforma` | Nome desse administrador |
+| `APP_CREDENTIALS_KEY_PREVIOUS` | vazio | Só durante a rotação: chave **antiga**. Na inicialização, os tokens são recifrados com `APP_CREDENTIALS_KEY`; depois esvazie |
+| `APP_RETENTION_ENABLED` | `true` | Limpeza diária dos dados vencidos (prazos em `app.privacy` e em [security.md](security.md)) |
 
 Fila de notificações (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Guia completo: [whatsapp.md](whatsapp.md).
 

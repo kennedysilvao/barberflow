@@ -76,20 +76,48 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Auditoria | Criação, edição, bloqueio, reativação, troca de assinatura, reenvio de acesso e bootstrap ficam em `audit_logs`, com o administrador como autor |
 | Busca | Curingas do `LIKE` removidos do termo; JPQL parametrizado |
 
+## Implementado (Fase 7)
+
+| Área | Medida |
+|---|---|
+| Direitos do titular | O cliente pede a exclusão pelo link do agendamento, sem login (10 pedidos/h por IP; repetir não duplica). O proprietário (`CUSTOMER_DATA_ERASE`) atende ou recusa com motivo. A tela informa o prazo de 15 dias. Pedidos, conclusão e recusa ficam na auditoria, sem o dado removido |
+| Anonimização | Remove nome, telefone, e-mail, nascimento, observações, autorização de WhatsApp, observações e motivos do cliente nos agendamentos, token do link de gestão e a conversa do WhatsApp. Uma *check constraint* impede dado pessoal em cliente anonimizado. Só é permitida sem agendamento em aberto no futuro |
+| Descadastro | Responder "SAIR" (ou PARAR, STOP, DESCADASTRAR...) no WhatsApp retira a autorização e cancela os envios pendentes. O texto recebido é lido só em memória. A página de agendamento informa essa opção |
+| Retenção | Limpeza diária automática (ver tabela abaixo). Pode ser desligada com `APP_RETENTION_ENABLED=false` (ex.: durante uma investigação) |
+| Limite geral da API | 600 requisições/min por usuário autenticado; acima disso 429 com `Retry-After`. Comprovado na cadeia real de filtros |
+| Chave de credenciais | Rotação sem reconfigurar integrações: a chave antiga em `APP_CREDENTIALS_KEY_PREVIOUS`, a nova em `APP_CREDENTIALS_KEY`; na inicialização os tokens são recifrados. Token que não abre com nenhuma das duas gera alerta (sem o token) |
+| CSP | `Content-Security-Policy` em todas as páginas (ver decisão em [architecture.md](architecture.md)), além de `X-Frame-Options`, `nosniff`, `Referrer-Policy` e `Permissions-Policy` |
+| Produção | No perfil `prod`, o backend **não sobe** com cookie sem `Secure` ou com `APP_FRONTEND_URL` sem HTTPS, e avisa no log se faltar SMTP real, chave de credenciais ou segredos da Meta. Cookie `XSRF-TOKEN` também `Secure`. Desligamento gracioso (termina as requisições em andamento) |
+| Borda | Caddy com HTTPS automático, HSTS, `/actuator` bloqueado, header `Server` removido e `X-Forwarded-For` sobrescrito com o IP real (resolve a pendência das fases anteriores). Só o Caddy publica portas |
+| Backups | `pg_dump` diário validado, arquivo com permissão 600, retenção de 14 dias. Restauração exige `--confirmar` e reaplica os privilégios do usuário de runtime |
+| Revisão multi-tenant | Teste que lista **todas** as 99 rotas e exige que cada uma seja pública, só da plataforma, só da própria sessão ou coberta por um teste cross-tenant nomeado. Rota nova sem classificação quebra o build. Todas as rotas não públicas respondem 401 sem sessão, e as de plataforma 403 para o proprietário |
+| Dependências | `npm audit`: 0 vulnerabilidades |
+
+### Prazos de retenção
+
+| Dado | Prazo | Depois disso |
+|---|---|---|
+| Registro de mensagens do WhatsApp (tipo, status, sem texto) | 365 dias | Apagado |
+| Conversa (telefone e horário da última mensagem recebida) | 30 dias sem mensagem nova | Apagada |
+| Fila de envios já concluída, descartada ou com falha | 90 dias | Apagada |
+| Links de redefinição de senha e convites vencidos ou usados | 30 dias após vencerem | Apagados |
+| Auditoria e pedidos de exclusão já resolvidos | 5 anos | Apagados |
+| Clientes, agendamentos e dados da barbearia | Enquanto a barbearia usar o serviço | A barbearia exclui um cliente quando pedido; encerramento da conta segue o contrato |
+| Backups | 14 dias (padrão do script) | Removidos pelo próprio script |
+
+Os prazos ficam em `application.yml` (`app.privacy`) e precisam ser confirmados pela assessoria jurídica.
+
 ## Pendências conhecidas
 
-| Item | Fase | Observação |
-|---|---|---|
-| **X-Forwarded-For confiável** | 7 (deploy) | O proxy do Next.js repassa o IP do cliente ao backend, mas mantém um `X-Forwarded-For` enviado pelo próprio cliente. Em produção, o proxy reverso/load balancer **deve sobrescrever** esse header com o IP real (ver [deployment.md](deployment.md)). Sem isso, o limite por IP pode ser contornado. Os limites por e-mail e o bloqueio da conta não são afetados |
-| Limites em memória | 7 | O rate limiting vale por instância. Com várias instâncias, usar o backend distribuído do Bucket4j |
-| Rate limiting geral da API autenticada | 7 | Rotas públicas já limitadas (Fase 3) |
-| Rotação da chave de credenciais | 7 | Hoje trocar `APP_CREDENTIALS_KEY` exige reconfigurar as integrações. Prever versão de chave e recriptografia |
-| Retenção do histórico de mensagens e das conversas | 7 | Definir prazo e limpeza automática |
-| Retenção de dados, solicitação de exclusão (`data_deletion_requests`), revogação de consentimento pelo próprio cliente (ex.: responder "SAIR") | 7 | A equipe já pode retirar o consentimento no cadastro, o que bloqueia envios pendentes |
-| Content-Security-Policy completa no frontend | 7 | |
-| Termos de uso e política de privacidade (textos jurídicos) | 7 | Hoje o aceite é registrado no cadastro, mas os textos ainda não existem |
+| Item | Observação |
+|---|---|
+| Limites em memória | O rate limiting vale por instância. Antes de rodar mais de uma instância do backend, usar o backend distribuído do Bucket4j (PostgreSQL ou Redis) |
+| Textos jurídicos | /privacidade e /termos são **modelos**: preencher razão social, CNPJ, endereço e contato do encarregado, e revisar com assessoria jurídica antes do uso comercial |
+| Link de gestão pelo WhatsApp | O link de gestão é exibido ao cliente só na hora da reserva. Incluí-lo nas mensagens depende de um modelo aprovado com botão de URL |
+| Pedido de exclusão sem agendamento online | Clientes cadastrados só pela equipe pedem a exclusão à barbearia, que a executa pela ficha do cliente |
+| Base legal e prazos | Confirmar com assessoria jurídica (ver tabela abaixo) |
 
-## Dados pessoais tratados (até agora)
+## Dados pessoais tratados
 
 | Dado | Finalidade | Base legal sugerida |
 |---|---|---|
@@ -106,5 +134,6 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Nome, telefone e dados do agendamento enviados à Meta no momento do envio | Entrega da mensagem (Meta como operadora) | Consentimento |
 | IP e telefone (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |
 | ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
+| Pedidos de exclusão (cliente, origem, datas, situação e motivo da recusa) | Comprovar o atendimento dos direitos do titular | Obrigação legal |
 
 > A definição final das bases legais e da política de retenção deve ser validada por um profissional jurídico antes do lançamento.

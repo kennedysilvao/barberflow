@@ -2,7 +2,7 @@
 
 Plataforma SaaS multiempresa para gestão de barbearias: agenda por barbeiro, clientes, serviços, agendamento online e notificações pelo WhatsApp (API oficial da Meta).
 
-> **Status:** Fase 1 (fundação) concluída. Veja [PROGRESS.md](PROGRESS.md).
+> **Status:** Fases 1 a 7 concluídas (MVP pronto para publicação, pendente de credenciais reais e revisão jurídica). Veja [PROGRESS.md](PROGRESS.md).
 
 ## Stack
 
@@ -11,7 +11,7 @@ Plataforma SaaS multiempresa para gestão de barbearias: agenda por barbeiro, cl
 | Backend | Java 25, Spring Boot 4.2, Spring Security 7, Spring Session JDBC, JPA/Hibernate 7, Flyway, springdoc |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, React Hook Form, Zod, TanStack Query |
 | Banco | PostgreSQL 18 com Row Level Security |
-| Infra | Docker, Docker Compose |
+| Infra | Docker, Docker Compose, Caddy (produção) |
 
 ## Início rápido
 
@@ -43,13 +43,13 @@ Stack completa em containers: `docker compose --profile app up -d --build`.
 | [Variáveis de ambiente](docs/environment-variables.md) | Referência completa |
 | [WhatsApp](docs/whatsapp.md) | Configuração da Cloud API, modelos e mensagens automáticas |
 | [Testes](docs/testing.md) | Como executar e o que cobrem |
-| [Produção](docs/deployment.md) | Requisitos de publicação |
+| [Produção](docs/deployment.md) | Publicação, backup, restauração e rotação de chaves |
 
 ## Estrutura
 
 ```
 backend/         API Spring Boot (monólito modular)
-frontend/        Next.js (painel + futura página pública /b/<slug>)
-infrastructure/  Dockerfiles e scripts de inicialização do Postgres
+frontend/        Next.js (painel, página pública /b/<slug>, páginas legais)
+infrastructure/  Dockerfiles, init do Postgres, compose de produção (Caddy), backup e restauração
 docs/            Documentação
 ```

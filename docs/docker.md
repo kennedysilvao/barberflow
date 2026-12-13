@@ -30,3 +30,16 @@ As portas são publicadas apenas em `127.0.0.1`.
 ```bash
 docker compose logs -f backend
 ```
+
+## Produção
+
+`infrastructure/production/docker-compose.prod.yml`:
+
+- usa as mesmas imagens, com `caddy` na frente;
+- só o Caddy publica portas (80/443); banco, backend e frontend ficam na rede interna;
+- variáveis obrigatórias falham cedo (`${VAR:?}`);
+- o frontend só sobe com o backend saudável.
+
+O frontend também tem healthcheck (`/login`).
+
+Passo a passo, backup e restauração: [deployment.md](deployment.md).

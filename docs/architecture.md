@@ -34,7 +34,7 @@ Pacotes por domínio em `br.com.barberflow`:
 | `subscription` | Planos, assinatura de cada barbearia e verificação de limites |
 | `platform` | Painel SUPER_ADMIN: visão geral, barbearias, planos e bootstrap do primeiro administrador |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`; `subscription` → `tenant`; `barber`, `team`, `notification` e `auth` → `subscription`; `platform` → `auth`, `subscription`, `tenant`, `user`, `barber`, `team`, `appointment`, `whatsapp`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`; `subscription` → `tenant`; `barber`, `team`, `notification` e `auth` → `subscription`; `platform` → `auth`, `subscription`, `tenant`, `user`, `barber`, `team`, `appointment`, `whatsapp`. `privacy` → `customer`, `appointment`, `whatsapp`, `notification`, `auth`, `team`, `tenant`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
 ### Administração da plataforma
 
@@ -149,6 +149,19 @@ Meta ──webhook assinado──► WhatsAppWebhookService ──► status de 
 ### Decisão: credenciais da Meta por barbearia, criptografadas na aplicação
 
 Cada barbearia tem o próprio número e token. O token é cifrado com AES-256-GCM. A chave fica fora do banco, em `APP_CREDENTIALS_KEY`. O ID da barbearia entra como dado autenticado, o que impede reutilizar o valor cifrado em outra linha. A configuração é assistida pelo SUPER_ADMIN; o `WhatsAppConnector` (`configure` → `validate`) foi desenhado para servir também ao Embedded Signup.
+
+### Privacidade (LGPD)
+
+O módulo `privacy` reúne os direitos do titular e a retenção:
+
+- **Pedido de exclusão:** o cliente pede pelo link de gestão do agendamento (o token identifica barbearia e cliente, sem login). O proprietário atende ou recusa com motivo.
+- **Anonimização em vez de apagar a linha:** o cliente vira "Cliente removido" e perde todos os dados pessoais. Os agendamentos ficam, sem observações nem motivos escritos pelo cliente, para que agenda e indicadores continuem corretos. A conversa do WhatsApp com aquele telefone é apagada. A auditoria registra só o ID do pedido, nunca o dado removido.
+- **Descadastro pelo WhatsApp:** o webhook publica `WhatsAppOptOutReceived` ao receber "SAIR" e equivalentes; o `customer` retira a autorização (tentando também a variação com e sem o 9º dígito) e o `privacy` audita. O `whatsapp` não depende de `customer`.
+- **Retenção:** `RetentionJob` (`@SystemAccess`) roda todo dia às 03:30 (horário de Brasília) e apaga o que passou do prazo, por meio de serviços de cada módulo. Prazos em `app.privacy` e em [security.md](security.md).
+
+### Decisão: CSP estática
+
+O Next.js com `cacheComponents` (pré-renderização parcial) gera HTML estático que não recebe um *nonce* por requisição. Por isso a Content-Security-Policy é estática (`next.config.ts`): `script-src self unsafe-inline`, sem `unsafe-eval` em produção, `connect-src self` (o navegador só fala com o próprio domínio; a API passa pelo proxy), `object-src none`, `frame-ancestors none`. A proteção contra XSS continua vindo principalmente do React, que escapa a saída.
 
 ## Frontend
 

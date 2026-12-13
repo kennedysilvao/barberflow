@@ -103,6 +103,8 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 **Regra para novas migrations:** toda tabela com `tenant_id` precisa de `ENABLE ROW LEVEL SECURITY` e de uma política. O teste `everyTenantTableHasRowLevelSecurity` falha se alguma ficar de fora.
 
-## Modelo planejado (próximas fases)
+## V7 — Privacidade (Fase 7)
 
-`data_deletion_requests`.
+- `customers.phone` passa a aceitar `NULL`, só para clientes anonimizados (`customers_phone_required_ck`); nova coluna `anonymized_at`, e `customers_anonymized_ck` garante que um cliente anonimizado não guarda telefone, e-mail, nascimento, observações nem autorização de WhatsApp.
+- `data_deletion_requests`: `tenant_id`, `customer_id` (FK composta), `source` (`CUSTOMER_LINK`, `STAFF`), `status` (`PENDING`, `COMPLETED`, `REJECTED`), `requested_at`, `resolved_at`, `resolved_by`, `resolution_note` (até 300). Índice único parcial: no máximo um pedido pendente por cliente. RLS com a política `tenant_isolation`.
+- Índices para a limpeza por prazo: `whatsapp_messages(created_at)`, `audit_logs(created_at)`, `whatsapp_conversations(last_inbound_at)`.
