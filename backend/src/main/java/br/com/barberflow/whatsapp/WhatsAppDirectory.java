@@ -64,6 +64,20 @@ public class WhatsAppDirectory {
                         (a, b) -> a)));
     }
 
+    /** Totais para os indicadores da plataforma. */
+    public record PlatformTotals(Map<IntegrationStatus, Long> integrations, long failures) {}
+
+    public PlatformTotals totals(Instant failuresSince) {
+        return tx.inSystem(() -> {
+            Map<IntegrationStatus, Long> byStatus = new java.util.EnumMap<>(IntegrationStatus.class);
+            for (IntegrationStatus s : IntegrationStatus.values()) {
+                byStatus.put(s, integrations.countByStatus(s));
+            }
+            return new PlatformTotals(byStatus, messages.countByStatusInAndCreatedAtGreaterThanEqual(
+                    EnumSet.of(MessageStatus.ERROR, MessageStatus.FAILED), failuresSince));
+        });
+    }
+
     /** Mensagens com falha desde {@code since}, por barbearia. */
     public Map<UUID, Long> failureCounts(Collection<UUID> tenantIds, Instant since) {
         if (tenantIds.isEmpty()) {

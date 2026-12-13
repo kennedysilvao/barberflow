@@ -43,6 +43,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             order by a.startsAt asc, a.id asc""")
     List<AppointmentFact> findFacts(@Param("from") Instant from, @Param("to") Instant to);
 
+    /** Somente em contexto de sistema: agendamentos por barbearia (total e criados desde {@code since}). */
+    @Query("""
+            select a.tenantId, count(a), sum(case when a.createdAt >= :since then 1 else 0 end)
+            from Appointment a where a.tenantId in :tenantIds group by a.tenantId""")
+    List<Object[]> countByTenant(@Param("tenantIds") Collection<UUID> tenantIds, @Param("since") Instant since);
+
+    long countByCreatedAtGreaterThanEqual(Instant since);
+
     long countByStatusInAndStartsAtGreaterThanEqual(Collection<AppointmentStatus> statuses, Instant from);
 
     /** Somente em contexto de sistema (o hash é único globalmente). */

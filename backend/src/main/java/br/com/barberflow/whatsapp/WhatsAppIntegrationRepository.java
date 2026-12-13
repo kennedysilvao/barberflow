@@ -19,4 +19,6 @@ public interface WhatsAppIntegrationRepository extends JpaRepository<WhatsAppInt
 
     /** Somente em contexto de sistema. */
     List<WhatsAppIntegration> findAllByTenantIdIn(Collection<UUID> tenantIds);
+
+    long countByStatus(IntegrationStatus status);
 }

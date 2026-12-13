@@ -127,7 +127,7 @@ public class TenantController {
             @Pattern(regexp = "^$|^[0-9]{5}-?[0-9]{3}$", message = "CEP inválido.") String postalCode,
             @Size(max = 1000) String description) {
 
-        TenantProfile toProfile() {
+        public TenantProfile toProfile() {
             String cnpjDigits = Normalize.digits(cnpj);
             if (cnpjDigits != null && cnpjDigits.length() != 14) {
                 throw ApiException.unprocessable("INVALID_CNPJ", "CNPJ inválido.");
@@ -149,7 +149,7 @@ public class TenantController {
             String postalCode, String logoUrl, String description, String timezone,
             TenantStatus status, Instant createdAt) {
 
-        static TenantResponse of(Tenant t) {
+        public static TenantResponse of(Tenant t) {
             return new TenantResponse(t.getId(), t.getSlug(), t.getTradeName(), t.getLegalName(),
                     t.getCnpj(), t.getPhone(), t.getWhatsapp(), t.getEmail(), t.getAddressStreet(),
                     t.getAddressNumber(), t.getAddressComplement(), t.getAddressDistrict(), t.getCity(),

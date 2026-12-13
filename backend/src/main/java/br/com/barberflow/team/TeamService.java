@@ -4,6 +4,7 @@ import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.barber.Barber;
 import br.com.barberflow.barber.BarberService;
 import br.com.barberflow.shared.error.ApiException;
+import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.shared.security.AuthenticatedUser;
 import br.com.barberflow.shared.security.CurrentUser;
 import br.com.barberflow.shared.security.SecureTokens;
@@ -48,10 +49,13 @@ public class TeamService {
     private final AuditService audit;
     private final TeamProperties props;
     private final Clock clock;
+    private final SubscriptionService subscriptions;
 
     public TeamService(TenantTransactions tx, TenantUserRepository memberships, TeamInvitationRepository invitations,
                        UserRepository users, BarberService barbers, TenantService tenants, InvitationMailer mailer,
-                       AuditService audit, TeamProperties props, Clock clock) {
+                       AuditService audit, TeamProperties props, Clock clock,
+                       SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.tx = tx;
         this.memberships = memberships;
         this.invitations = invitations;
@@ -84,10 +88,19 @@ public class TeamService {
             throw ApiException.unprocessable("OWNER_IMMUTABLE", "O proprietário não pode ser alterado.");
         }
         requireAssignable(role);
+        if (status == MembershipStatus.ACTIVE && !member.isActive()) {
+            requireStaffSlot(clock.instant());
+        }
         member.changeRole(role);
         member.changeStatus(status);
         audit.record("TEAM_MEMBER_UPDATED", "tenant_user", id, Map.of("role", role.name(), "status", status.name()));
         return member;
+    }
+
+    /** Acessos ativos (inclui o proprietário) + convites pendentes contam para o limite do plano. */
+    private void requireStaffSlot(Instant now) {
+        subscriptions.requireStaffSlot(memberships.countByStatus(MembershipStatus.ACTIVE)
+                + invitations.countByAcceptedAtIsNullAndExpiresAtAfter(now));
     }
 
     // ---------------------------------------------------------------- convites
@@ -116,6 +129,7 @@ public class TeamService {
                 invitations.delete(existing);
                 invitations.flush();
             });
+            requireStaffSlot(now);
             if (cmd.barberId() != null) {
                 Barber barber = barbers.require(cmd.barberId());
                 if (barber.getMemberId() != null) {

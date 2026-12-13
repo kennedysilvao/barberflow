@@ -15,6 +15,12 @@ public interface BarberRepository extends JpaRepository<Barber, UUID> {
 
     List<Barber> findAllByOrderByNameAsc();
 
+    long countByStatus(BarberStatus status);
+
+    /** Somente em contexto de sistema: barbeiros por barbearia e situação. */
+    @Query("select b.tenantId, count(b) from Barber b where b.status = :status and b.tenantId in :tenantIds group by b.tenantId")
+    List<Object[]> countByTenant(@Param("status") BarberStatus status, @Param("tenantIds") Collection<UUID> tenantIds);
+
     List<Barber> findAllByIdIn(Collection<UUID> ids);
 
     boolean existsByMemberId(UUID memberId);

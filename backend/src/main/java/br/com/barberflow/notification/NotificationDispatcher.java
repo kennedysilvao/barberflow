@@ -6,6 +6,7 @@ import br.com.barberflow.appointment.AppointmentService.AppointmentView;
 import br.com.barberflow.appointment.AppointmentStatus;
 import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
+import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.tenant.TenantService;
 import br.com.barberflow.whatsapp.WhatsAppSender;
 import br.com.barberflow.whatsapp.WhatsAppSender.OutgoingMessage;
@@ -57,10 +58,13 @@ public class NotificationDispatcher {
     private final WhatsAppSender sender;
     private final NotificationProperties properties;
     private final Clock clock;
+    private final SubscriptionService subscriptions;
 
     public NotificationDispatcher(TenantTransactions tx, OutboxRepository outbox, NotificationService notifications,
                                   AppointmentService appointments, TenantService tenants, WhatsAppSender sender,
-                                  NotificationProperties properties, Clock clock) {
+                                  NotificationProperties properties, Clock clock,
+                SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.tx = tx;
         this.outbox = outbox;
         this.notifications = notifications;
@@ -137,6 +141,12 @@ public class NotificationDispatcher {
     private SkipReason skipReason(OutboxEntry entry, AppointmentView view, Instant now) {
         if (view == null) {
             return SkipReason.NOT_FOUND;
+        }
+        if (!tenants.current().isActive()) {
+            return SkipReason.ACCOUNT_BLOCKED;
+        }
+        if (!subscriptions.whatsappAllowed()) {
+            return SkipReason.PLAN_RESTRICTED;
         }
         Appointment a = view.appointment();
         if (!a.getStartsAt().isAfter(now)) {

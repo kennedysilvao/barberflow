@@ -230,7 +230,8 @@ public class PublicBookingService {
     }
 
     private ManageTokenDirectory.Located locate(String token) {
-        return manageTokens.find(token).orElseThrow(() -> ApiException.notFound("Agendamento"));
+        return manageTokens.find(token).filter(l -> directory.isActive(l.tenantId()))
+                .orElseThrow(() -> ApiException.notFound("Agendamento"));
     }
 
     private CustomerBooking toCustomerBooking(CustomerAppointment c) {

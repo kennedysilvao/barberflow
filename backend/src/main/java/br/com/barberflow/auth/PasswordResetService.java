@@ -87,6 +87,43 @@ public class PasswordResetService {
                 """.formatted(m.name(), props.tokenTtl().toMinutes(), frontendUrl, m.token()))));
     }
 
+    /**
+     * Primeiro acesso de um proprietário cadastrado pela plataforma: envia o link para
+     * definir a senha (mesmo fluxo da redefinição, com validade maior).
+     */
+    public void sendWelcome(UUID userId, String barbershopName) {
+        sendAccessLink(userId, "BarberFlow — sua barbearia foi cadastrada",
+                "A barbearia " + barbershopName + " foi cadastrada no BarberFlow e você é o(a) proprietário(a) da conta.");
+    }
+
+    /** Primeiro acesso do administrador da plataforma criado na inicialização. */
+    public void sendPlatformAdminAccess(UUID userId) {
+        sendAccessLink(userId, "BarberFlow — acesso de administrador da plataforma",
+                "Uma conta de administrador da plataforma BarberFlow foi criada para este e-mail.");
+    }
+
+    private void sendAccessLink(UUID userId, String subject, String intro) {
+        Optional<ResetMail> mail = tx.inSystem(() -> users.findById(userId).filter(User::isActive).map(user -> {
+            Instant now = clock.instant();
+            tokens.deleteAllByUserId(user.getId());
+            String rawToken = SecureTokens.newToken();
+            tokens.save(new PasswordResetToken(user.getId(), SecureTokens.sha256(rawToken),
+                    now.plus(props.welcomeTokenTtl()), now));
+            return new ResetMail(user.getEmail(), user.getFullName(), rawToken);
+        }));
+        mail.ifPresent(m -> emailSender.send(new EmailSender.EmailMessage(m.email(), subject,
+                """
+                Olá, %s.
+
+                %s
+                Para definir sua senha e acessar o painel, use o link abaixo (válido por %d horas):
+
+                %s/redefinir-senha?token=%s
+
+                Se você não esperava este e-mail, ignore-o.
+                """.formatted(m.name(), intro, props.welcomeTokenTtl().toHours(), frontendUrl, m.token()))));
+    }
+
     public void resetPassword(String rawToken, String newPassword) {
         if (rawToken == null || rawToken.isBlank()) {
             throw invalidToken();

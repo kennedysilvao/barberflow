@@ -6,6 +6,8 @@ import br.com.barberflow.appointment.AppointmentService;
 import br.com.barberflow.appointment.AppointmentStatus;
 import br.com.barberflow.customer.Customer;
 import br.com.barberflow.customer.CustomerService;
+import br.com.barberflow.subscription.SubscriptionService;
+import br.com.barberflow.tenant.TenantService;
 import br.com.barberflow.whatsapp.WhatsAppService;
 import java.time.Clock;
 import java.time.Duration;
@@ -43,10 +45,15 @@ public class NotificationPlanner {
     private final AppointmentService appointments;
     private final NotificationProperties properties;
     private final Clock clock;
+    private final SubscriptionService subscriptions;
+    private final TenantService tenants;
 
     public NotificationPlanner(OutboxRepository outbox, NotificationService notifications, WhatsAppService whatsApp,
                                CustomerService customers, AppointmentService appointments,
-                               NotificationProperties properties, Clock clock) {
+                               NotificationProperties properties, Clock clock,
+                SubscriptionService subscriptions, TenantService tenants) {
+        this.subscriptions = subscriptions;
+        this.tenants = tenants;
         this.outbox = outbox;
         this.notifications = notifications;
         this.whatsApp = whatsApp;
@@ -62,7 +69,7 @@ public class NotificationPlanner {
         NotificationKind kind = kindFor(event);
         Instant now = clock.instant();
         if (kind == null || !event.startsAt().isAfter(now) || !whatsApp.acceptsNotifications()
-                || !notifications.preferences().enabled(kind)
+                || !subscriptions.whatsappAllowed() || !notifications.preferences().enabled(kind)
                 || !customers.require(event.customerId()).isWhatsappOptIn()) {
             return;
         }
@@ -94,7 +101,8 @@ public class NotificationPlanner {
     @Transactional
     public int planReminders(Instant now) {
         NotificationPreferences preferences = notifications.preferences();
-        if (!preferences.enabled(NotificationKind.REMINDER) || !whatsApp.acceptsNotifications()) {
+        if (!preferences.enabled(NotificationKind.REMINDER) || !whatsApp.acceptsNotifications()
+                || !subscriptions.whatsappAllowed() || !tenants.current().isActive()) {
             return 0;
         }
         int created = 0;

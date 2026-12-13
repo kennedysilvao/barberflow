@@ -23,6 +23,11 @@ public class PublicTenantDirectory {
         this.tx = tx;
     }
 
+    /** A barbearia existe e está ativa? (link de gestão do cliente, notificações). */
+    public boolean isActive(UUID tenantId) {
+        return tenantId != null && tx.inSystem(() -> tenants.findById(tenantId).map(Tenant::isActive).orElse(false));
+    }
+
     public Optional<UUID> findActiveId(String slug) {
         if (slug == null || !SlugPolicy.isValid(slug)) {
             return Optional.empty();

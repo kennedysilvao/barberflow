@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -73,6 +74,12 @@ public class Tenant extends BaseEntity {
     @Column(nullable = false, length = 20)
     private TenantStatus status = TenantStatus.ACTIVE;
 
+    @Column(name = "status_reason", length = 300)
+    private String statusReason;
+
+    @Column(name = "status_changed_at")
+    private Instant statusChangedAt;
+
     protected Tenant() {}
 
     public Tenant(String slug, String tradeName, String phone) {
@@ -109,6 +116,13 @@ public class Tenant extends BaseEntity {
         return previous;
     }
 
+    /** Bloqueio ou reativação pela plataforma. O motivo é interno (não aparece para a barbearia). */
+    public void changeStatus(TenantStatus status, String reason, Instant now) {
+        this.status = status;
+        this.statusReason = reason;
+        this.statusChangedAt = now;
+    }
+
     public boolean isActive() {
         return status == TenantStatus.ACTIVE;
     }
@@ -131,4 +145,6 @@ public class Tenant extends BaseEntity {
     public String getDescription() { return description; }
     public String getTimezone() { return timezone; }
     public TenantStatus getStatus() { return status; }
+    public String getStatusReason() { return statusReason; }
+    public Instant getStatusChangedAt() { return statusChangedAt; }
 }

@@ -5,6 +5,7 @@ import br.com.barberflow.media.MediaFile;
 import br.com.barberflow.media.MediaService;
 import br.com.barberflow.media.MediaService.ImageUse;
 import br.com.barberflow.shared.error.ApiException;
+import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.user.TenantUser;
 import br.com.barberflow.user.TenantUserRepository;
 import java.util.Collection;
@@ -32,9 +33,12 @@ public class BarberService {
     private final MediaService media;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
+    private final SubscriptionService subscriptions;
 
     public BarberService(BarberRepository barbers, TenantUserRepository memberships, MediaService media,
-                         AuditService audit, ApplicationEventPublisher events) {
+                         AuditService audit, ApplicationEventPublisher events,
+                         SubscriptionService subscriptions) {
+        this.subscriptions = subscriptions;
         this.barbers = barbers;
         this.memberships = memberships;
         this.media = media;
@@ -91,6 +95,7 @@ public class BarberService {
     @Transactional
     public BarberView create(BarberProfile profile, UUID memberId) {
         validateMember(memberId, null);
+        subscriptions.requireBarberSlot(barbers.countByStatus(BarberStatus.ACTIVE));
         Barber barber = barbers.save(new Barber(profile, memberId));
         events.publishEvent(new BarberCreatedEvent(barber.getId()));
         audit.record("BARBER_CREATED", "barber", barber.getId(), null);
@@ -109,6 +114,9 @@ public class BarberService {
     @Transactional
     public BarberView changeStatus(UUID id, BarberStatus status) {
         Barber barber = require(id);
+        if (status == BarberStatus.ACTIVE && !barber.isActive()) {
+            subscriptions.requireBarberSlot(barbers.countByStatus(BarberStatus.ACTIVE));
+        }
         barber.changeStatus(status);
         audit.record("BARBER_STATUS_CHANGED", "barber", id, Map.of("status", status.name()));
         return view(barber);

@@ -25,4 +25,6 @@ public interface WhatsAppMessageRepository extends JpaRepository<WhatsAppMessage
     @Query("select m.tenantId, count(m) from WhatsAppMessage m "
             + "where m.status in :statuses and m.createdAt >= :since and m.tenantId in :tenantIds group by m.tenantId")
     List<Object[]> countByTenant(Collection<MessageStatus> statuses, Instant since, Collection<UUID> tenantIds);
+
+    long countByStatusInAndCreatedAtGreaterThanEqual(Collection<MessageStatus> statuses, Instant since);
 }

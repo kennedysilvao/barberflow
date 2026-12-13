@@ -9,6 +9,8 @@ public interface TeamInvitationRepository extends JpaRepository<TeamInvitation, 
 
     List<TeamInvitation> findAllByAcceptedAtIsNullOrderByCreatedAtAsc();
 
+    long countByAcceptedAtIsNullAndExpiresAtAfter(java.time.Instant now);
+
     Optional<TeamInvitation> findByIdAndAcceptedAtIsNull(UUID id);
 
     Optional<TeamInvitation> findByEmailAndAcceptedAtIsNull(String email);
