@@ -6,8 +6,8 @@
 | 1. Fundação | ✅ Concluída | 2026-12-12 |
 | 2. Gestão da barbearia | ✅ Concluída | 2026-12-12 |
 | 3. Agendamentos | ✅ Concluída | 2026-12-12 |
-| 4. WhatsApp | ⏳ Aguardando autorização | |
-| 5. Dashboard | — | |
+| 4. WhatsApp | ✅ Concluída | 2026-12-12 |
+| 5. Dashboard | ⏳ Aguardando autorização | |
 | 6. Administração SaaS | — | |
 | 7. Qualidade e lançamento | — | |
 
@@ -87,6 +87,57 @@
 - Remarcação online pelo próprio cliente não foi implementada (ele cancela e agenda de novo).
 - Verificação visual manual das telas no navegador.
 
+## Fase 4 — WhatsApp (2026-12-12)
+
+**Entregue**
+- Flyway V4: `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `whatsapp_conversations`, `notification_preferences`, `notification_outbox`, e `appointments.schedule_changed_at`. Todas com RLS.
+- Módulos `whatsapp` (WhatsAppIntegration) e `notification`.
+- Cloud API oficial:
+  - cliente HTTP (token só no header);
+  - validação do número, da conta (WABA) e dos modelos;
+  - token criptografado (AES-256-GCM).
+- Configuração assistida pelo SUPER_ADMIN, pronta para receber o Embedded Signup no futuro.
+- Mensagens: confirmação, remarcação, cancelamento e dois lembretes configuráveis (padrão 24 h e 2 h), cada uma ativável. Regras de envio:
+  - só modelos aprovados;
+  - só para clientes com consentimento;
+  - validade conferida no envio.
+- Fila (outbox):
+  - gravada na transação do agendamento e enviada em segundo plano;
+  - `SKIP LOCKED` e chave de deduplicação;
+  - até 5 tentativas com espera crescente;
+  - pausa quando o token é recusado;
+  - expira no horário do agendamento.
+- Webhooks: verificação da URL, assinatura HMAC, status de entrega idempotente e janela de atendimento, sem guardar conteúdo.
+- Frontend:
+  - **WhatsApp** (proprietário): conexão, mensagens automáticas, modelos com status na Meta, histórico de envios;
+  - **WhatsApp (plataforma)** (SUPER_ADMIN): lista com falhas dos últimos 7 dias, credenciais, validação e desconexão.
+- Guia [docs/whatsapp.md](docs/whatsapp.md).
+
+**Testes:** 174 testes no backend (25 novos), todos passando, com a Graph API simulada (`MetaStub`). Frontend: typecheck, lint e build sem erros.
+
+Ponta a ponta contra a stack em containers: 52 verificações, todas OK. O backend apontou para um simulador local apenas durante o teste. Entre as verificações:
+- confirmação enviada pelo processo agendado em ~5 s;
+- cancelamento enviado na 2ª tentativa depois de falha simulada;
+- lembrete criado pelo processo periódico;
+- webhooks assinados passando pelo proxy do Next.js;
+- token ausente das respostas e dos logs.
+
+**Problemas encontrados e resolvidos**
+- O PostgreSQL limita repetições em expressões regulares a 255 (`{1,512}` era inválido); o CHECK do nome do modelo passou a `+` com o tamanho limitado pela coluna.
+- O registro da mensagem era inserido antes de receber o nome do modelo (flush automático); o construtor passou a recebê-lo.
+- Testes antigos inserem agendamentos direto no banco: `schedule_changed_at` ganhou `DEFAULT now()`.
+- Duas checagens do script ponta a ponta falharam por erro do próprio script: uma contava a tentativa proposital com token errado, a outra fazia a reserva pública sem o cookie CSRF. O script foi corrigido e rodado de novo: 52/52.
+
+**Pendências / configuração necessária (não inventada)**
+- **Credenciais reais da Meta:** app Business com WhatsApp, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, URL pública HTTPS para o webhook, e, para cada barbearia, Phone Number ID, WABA ID e token de usuário do sistema. Passo a passo em `docs/whatsapp.md`.
+- **Modelos:** os quatro modelos precisam ser criados e aprovados na Meta com as 6 variáveis documentadas.
+- **`APP_CREDENTIALS_KEY`:** em produção, gerar e guardar em cofre. Localmente foi gerada no `.env` (fora do Git).
+- **Nunca testado contra a Meta real** (não há credenciais). Só o formato documentado foi exercitado, via simulador.
+- **Link de gestão:** não vai nas mensagens. O token só existe em hash; incluí-lo exigiria modelo com botão de URL dinâmica e guardar o token cifrado.
+- Opt-out por resposta do cliente ("SAIR"), retenção do histórico e rotação da chave: Fase 7.
+- Duplicata possível só se o processo cair entre a resposta da Meta e a gravação do resultado: a Cloud API não tem chave de idempotência.
+- Verificação visual manual das telas.
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
@@ -101,3 +152,9 @@
 - Concluído continua ocupando o horário; cancelado e falta liberam.
 - Agendamento guarda cópia de nome, preço e duração do serviço.
 - Limites das rotas públicas são por instância (mesma pendência do Bucket4j distribuído).
+- WhatsApp: credenciais por barbearia, gravadas só pelo SUPER_ADMIN (configuração assistida). O proprietário cuida de modelos e mensagens.
+- Mensagens só por modelos aprovados, sempre com as mesmas 6 variáveis (primeiro nome, barbearia, serviço, data, hora, profissional).
+- Agendamento pendente não recebe mensagem. A confirmação sai quando a barbearia aprova.
+- Lembretes criados na hora do envio (processo periódico), e não na marcação: respeitam remarcações e mudanças de configuração.
+- Token recusado pela Meta pausa a fila sem gastar tentativas. A validação seguinte retoma os envios.
+- Sem Redis: fila no PostgreSQL com `SKIP LOCKED`.

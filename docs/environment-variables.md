@@ -25,6 +25,15 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | vazio | Autenticação SMTP |
 | `MAIL_FROM` | `BarberFlow <nao-responda@barberflow.local>` | Remetente |
 
+| `APP_CREDENTIALS_KEY` | vazio | Chave AES-256 (32 bytes em Base64) que criptografa os tokens da Meta. Gere com `openssl rand -base64 32`. Sem ela, não é possível salvar credenciais do WhatsApp |
+| `META_APP_SECRET` | vazio | App Secret do app da Meta; valida a assinatura dos webhooks. Vazio = webhook desativado (503) |
+| `META_WEBHOOK_VERIFY_TOKEN` | vazio | Texto combinado com a Meta ao cadastrar a URL do webhook |
+| `META_GRAPH_API_VERSION` | `v23.0` | Versão da Graph API |
+| `META_GRAPH_BASE_URL` | `https://graph.facebook.com` | Só para testes locais com simulador. Não altere em produção |
+| `APP_NOTIFICATION_JOBS_ENABLED` | `true` | Liga os processos de envio e lembretes |
+
+Fila de notificações (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Guia completo: [whatsapp.md](whatsapp.md).
+
 Limites de segurança (ajustáveis em `application.yml`, prefixo `app.security`): falhas por e-mail e por IP, janela, bloqueio da conta, validade do token de redefinição.
 
 ## Frontend

@@ -47,6 +47,17 @@ Os testes de integração **não** usam H2. Eles rodam contra PostgreSQL real, c
 | `PublicBookingIntegrationTest` (8) | Página pública sem dados sensíveis, reserva sem conta, aprovação manual, token só em hash, consulta e cancelamento pelo link, prazo de cancelamento, slug inexistente, imagens permitidas |
 | `CrossTenantEndpointsIntegrationTest` | Ampliado com clientes e agendamentos de outra barbearia → 404/422 |
 
+## Cobertura (Fase 4): 174 testes
+
+A Graph API é simulada por `MetaStub` (servidor HTTP local nos testes, no formato documentado pela Meta). Nenhum teste depende de conta real.
+
+| Classe | O que comprova |
+|---|---|
+| `WhatsAppIntegrationTest` (8) | Configuração pelo SUPER_ADMIN; token cifrado no banco e ausente de respostas, auditoria e URLs; token errado e número de outra conta viram ERROR; número único entre barbearias; desconexão; permissões; modelos e verificação na Meta; webhook: verificação, assinatura, número desconhecido, mensagem recebida sem conteúdo |
+| `NotificationIntegrationTest` (10) | Confirmação gravada com o agendamento e enviada como modelo com os 6 parâmetros; webhooks avançam o status sem regredir e não cruzam barbearias; sem consentimento, sem integração ou desativada não envia; consentimento retirado depois descarta; aprovação manual; remarcação descarta a confirmação antiga; lembretes no horário, sem duplicata, nem depois de cancelar; nada de lembrete atrasado; tentativas com espera e limite de 5; erro definitivo sem nova tentativa; token recusado pausa a fila até validar; **4 processos em paralelo não enviam nada duas vezes** |
+| `SecretCipherTest` (3) | AES-GCM: ida e volta, outro contexto, adulteração ou outra chave falham; chave obrigatória com 32 bytes |
+| `WhatsAppRulesTest` (4) | Assinatura HMAC, classificação dos erros da Meta, ordem dos status de entrega, janela de 24 h |
+
 ## Validação ponta a ponta
 
-A cada fase, o fluxo principal também é exercitado contra a stack em containers (`docker compose --profile app up`), passando pelo proxy do Next.js: cadastro, sessão, CSRF, edição, recuperação de senha via Mailpit e logout. Na Fase 2: logo por multipart pelo proxy, barbeiros, jornadas, folgas, serviços, convites recebidos no Mailpit e aceitos, permissões de gerente e barbeiro, isolamento entre duas barbearias e carregamento de todas as páginas. Na Fase 3: clientes, agenda da equipe, conflito e remarcação, página pública com reserva sem conta, consulta/cancelamento pelo link em outro navegador, aprovação manual, reservas simultâneas, barbeiro convidado restrito aos próprios agendamentos e isolamento entre barbearias.
+A cada fase, o fluxo principal também é exercitado contra a stack em containers (`docker compose --profile app up`), passando pelo proxy do Next.js: cadastro, sessão, CSRF, edição, recuperação de senha via Mailpit e logout. Na Fase 2: logo por multipart pelo proxy, barbeiros, jornadas, folgas, serviços, convites recebidos no Mailpit e aceitos, permissões de gerente e barbeiro, isolamento entre duas barbearias e carregamento de todas as páginas. Na Fase 3: clientes, agenda da equipe, conflito e remarcação, página pública com reserva sem conta, consulta/cancelamento pelo link em outro navegador, aprovação manual, reservas simultâneas, barbeiro convidado restrito aos próprios agendamentos e isolamento entre barbearias. Na Fase 4 (Graph API simulada em Node no host, backend apontando para ela só durante o teste): configuração assistida, token errado, token cifrado, envio real pelo processo agendado com acentos, webhooks assinados pelo proxy do Next.js, remarcação, cancelamento com falha temporária e 2ª tentativa, lembrete criado pelo processo periódico, agendamento online, permissões, isolamento, páginas, desconexão e ausência do token nos logs.

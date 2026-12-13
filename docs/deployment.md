@@ -18,7 +18,11 @@
 5. `SPRING_PROFILES_ACTIVE=prod`: Swagger desabilitado e logs JSON (ECS).
 6. **SMTP** transacional real (ex.: Amazon SES, Resend, Postmark) com SPF/DKIM configurados.
 7. Segredos fora do repositório (variáveis do provedor ou gerenciador de segredos).
+8. **WhatsApp:**
+   - defina `APP_CREDENTIALS_KEY` (guarde a chave: sem ela, os tokens salvos não abrem), `META_APP_SECRET` e `META_WEBHOOK_VERIFY_TOKEN`;
+   - cadastre o webhook `https://SEU-DOMINIO/api/webhooks/whatsapp` na Meta.
+   - Ver [whatsapp.md](whatsapp.md).
 
 ## Instância única vs. múltiplas
 
-Os limites de tentativas de login hoje ficam em memória. Com mais de uma instância do backend, migre para o backend distribuído do Bucket4j (Redis ou PostgreSQL) antes de escalar horizontalmente.
+A fila de notificações já suporta várias instâncias (`SKIP LOCKED` e chave única). Os limites de tentativas de login hoje ficam em memória. Com mais de uma instância do backend, migre para o backend distribuído do Bucket4j (Redis ou PostgreSQL) antes de escalar horizontalmente.

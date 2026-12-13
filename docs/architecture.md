@@ -28,10 +28,12 @@ Pacotes por domínio em `br.com.barberflow`:
 | `customer` | Clientes da barbearia e consentimento de WhatsApp |
 | `appointment` | Agendamentos, disponibilidade, status e histórico |
 | `booking` | Página pública de agendamento (sem login) |
+| `whatsapp` | Integração com a Cloud API da Meta (WhatsAppIntegration): cliente HTTP, credenciais, modelos, envio, webhooks, registro de mensagens |
+| `notification` | Preferências, outbox, lembretes e envio em segundo plano |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
-Próximas fases adicionam `notification`, `whatsapp`, `dashboard`, `subscription` e `platformadmin`.
+Próximas fases adicionam `dashboard`, `subscription` e `platformadmin`.
 
 As regras ficam em `ArchitectureTest` (ArchUnit): sem ciclos entre módulos, controllers sem acesso direto a repositórios, `shared` independente do domínio.
 
@@ -93,6 +95,45 @@ Na data da Fase 1, o Initializr oferecia apenas versão milestone compatível co
 ### Agendamento público
 
 `/b/{slug}` não tem sessão. `PublicTenantDirectory` (`@SystemAccess`) converte o slug em ID de barbearia ativa e todo o resto roda em `TenantTransactions.inTenant`, com as mesmas três camadas de isolamento. Para consultar ou cancelar, o cliente recebe um link `/agendamento#token`: o token fica no fragmento da URL (não vai para logs de servidor nem para o header `Referer`) e é enviado no corpo de um POST. `ManageTokenDirectory` encontra o agendamento pelo hash.
+
+### Notificações pelo WhatsApp (outbox)
+
+```
+Agendamento (transação) ──AppointmentEvent──► NotificationPlanner ──► notification_outbox
+                                                                         │ (mesma transação)
+NotificationJobs (a cada 5 s) ──► NotificationDispatcher ──reserva (SKIP LOCKED)──┘
+        │                               │ confere validade e monta parâmetros (tenant)
+        │                               ▼
+        │                         WhatsAppSender ──HTTP, fora de transação──► Graph API
+        │                               │ grava resultado (whatsapp_messages)
+        └─ a cada 1 min: lembretes vencidos ──► notification_outbox
+Meta ──webhook assinado──► WhatsAppWebhookService ──► status de entrega
+```
+
+- **Nada se perde:**
+  - a notificação é gravada na transação do agendamento;
+  - se o processo cair durante o envio, a reserva (`lease_until`) expira e outra rodada retoma.
+- **Nada se duplica:**
+  - `dedup_key` única por barbearia (evento de histórico, ou lembrete + horário);
+  - `FOR UPDATE SKIP LOCKED` deixa várias instâncias dividirem a fila;
+  - webhooks repetidos só fazem o status avançar.
+  - O único caso possível de mensagem duplicada é o processo cair entre a resposta da Meta e a gravação. A Cloud API não oferece chave de idempotência.
+- **Nada fica velho:**
+  - no envio, confere status e horário atuais, consentimento e mensagem ativa;
+  - remarcado ou cancelado descarta a notificação antiga (`SKIPPED`).
+- **Nada repete para sempre:**
+  - até 5 tentativas, com espera crescente;
+  - token recusado pausa sem gastar tentativa;
+  - o que não sair até o horário do agendamento expira.
+- **Lembretes** não são agendados na marcação. O processo periódico cria o lembrete quando chega a hora, com o horário atual. A chave inclui esse horário, então remarcar gera um lembrete novo e nunca envia o antigo.
+- **Multiempresa:**
+  - o webhook identifica a barbearia pelo `phone_number_id` cadastrado;
+  - os IDs do tenant vêm sempre do banco, nunca do payload do remetente;
+  - cada envio roda no contexto RLS da própria barbearia.
+
+### Decisão: credenciais da Meta por barbearia, criptografadas na aplicação
+
+Cada barbearia tem o próprio número e token. O token é cifrado com AES-256-GCM. A chave fica fora do banco, em `APP_CREDENTIALS_KEY`. O ID da barbearia entra como dado autenticado, o que impede reutilizar o valor cifrado em outra linha. A configuração é assistida pelo SUPER_ADMIN; o `WhatsAppConnector` (`configure` → `validate`) foi desenhado para servir também ao Embedded Signup.
 
 ## Frontend
 

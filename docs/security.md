@@ -44,6 +44,18 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Integridade | Conflito de horário impedido no banco (*exclusion constraint*); FKs compostas para cliente, barbeiro e serviço; testes cross-tenant para todos os endpoints novos |
 | Auditoria | Cadastro e alteração de clientes; histórico próprio de cada agendamento (quem criou, remarcou, mudou status ou cancelou, e motivo) |
 
+## Implementado (Fase 4)
+
+| Área | Medida |
+|---|---|
+| Credenciais da Meta | Access token criptografado com AES-256-GCM (chave `APP_CREDENTIALS_KEY` fora do banco; ID da barbearia como dado autenticado). Somente escrita: nenhuma resposta, log ou auditoria contém o token. Enviado à Meta só no header `Authorization`, nunca na URL. Desconectar apaga token e IDs |
+| Quem configura | Somente SUPER_ADMIN grava credenciais. O proprietário (`WHATSAPP_MANAGE`) configura modelos e mensagens. Gerente e barbeiro não acessam |
+| Webhooks | Assinatura `X-Hub-Signature-256` (HMAC-SHA256 do corpo bruto com o App Secret), comparação em tempo constante; 401 sem assinatura válida; limite de 512 KB; desafio de verificação aceito só com o token configurado e devolvido só se for alfanumérico. A barbearia vem do `phone_number_id` cadastrado. Sem CSRF (não há cookie), protegido pela assinatura |
+| Consentimento | Mensagens só para clientes com autorização registrada, conferida ao entrar na fila e de novo no envio. Retirar a autorização no cadastro do cliente bloqueia os envios pendentes |
+| Minimização | Não são guardados o texto das mensagens nem o conteúdo recebido. `whatsapp_messages` não guarda telefone. Parâmetros usam só o primeiro nome do cliente |
+| Regras da Meta | Somente modelos aprovados (permitidos fora da janela de 24 h). Erros de limite são tratados com nova tentativa e espera crescente; tentativas limitadas |
+| Auditoria | Configuração, validação e desconexão do WhatsApp; alteração de modelos e de preferências |
+
 ## Pendências conhecidas
 
 | Item | Fase | Observação |
@@ -51,8 +63,9 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | **X-Forwarded-For confiável** | 7 (deploy) | O proxy do Next.js repassa o IP do cliente ao backend, mas mantém um `X-Forwarded-For` enviado pelo próprio cliente. Em produção, o proxy reverso/load balancer **deve sobrescrever** esse header com o IP real (ver [deployment.md](deployment.md)). Sem isso, o limite por IP pode ser contornado. Os limites por e-mail e o bloqueio da conta não são afetados |
 | Limites em memória | 7 | O rate limiting vale por instância. Com várias instâncias, usar o backend distribuído do Bucket4j |
 | Rate limiting geral da API autenticada | 7 | Rotas públicas já limitadas (Fase 3) |
-| Criptografia de credenciais da Meta (AES-GCM) | 4 | |
-| Retenção de dados, solicitação de exclusão (`data_deletion_requests`), revogação de consentimento pelo cliente | 4 / 7 | Consentimento já é registrado (Fase 3) |
+| Rotação da chave de credenciais | 7 | Hoje trocar `APP_CREDENTIALS_KEY` exige reconfigurar as integrações. Prever versão de chave e recriptografia |
+| Retenção do histórico de mensagens e das conversas | 7 | Definir prazo e limpeza automática |
+| Retenção de dados, solicitação de exclusão (`data_deletion_requests`), revogação de consentimento pelo próprio cliente (ex.: responder "SAIR") | 7 | A equipe já pode retirar o consentimento no cadastro, o que bloqueia envios pendentes |
 | Content-Security-Policy completa no frontend | 7 | |
 | Termos de uso e política de privacidade (textos jurídicos) | 7 | Hoje o aceite é registrado no cadastro, mas os textos ainda não existem |
 
@@ -67,6 +80,9 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Nome, telefone, e-mail, nascimento e observações de clientes | Agendamento e atendimento | Execução de contrato / procedimentos preliminares |
 | Consentimento de WhatsApp (data e origem) | Comprovar o consentimento para mensagens | Consentimento |
 | Histórico de agendamentos | Agenda e histórico do cliente | Execução de contrato / legítimo interesse |
+| Mensagens enviadas pelo WhatsApp (tipo, modelo, status de entrega; sem texto nem telefone) | Comprovar e acompanhar os avisos | Consentimento |
+| Telefone e horário da última mensagem recebida do cliente (sem conteúdo) | Regra da janela de atendimento da Meta | Legítimo interesse |
+| Nome, telefone e dados do agendamento enviados à Meta no momento do envio | Entrega da mensagem (Meta como operadora) | Consentimento |
 | IP e telefone (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |
 | ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
 

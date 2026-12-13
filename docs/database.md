@@ -66,6 +66,19 @@ EXCLUDE USING gist (tenant_id WITH =, barber_id WITH =,
 
 Cancelados e faltas liberam o horário; concluídos continuam ocupando.
 
+## Tabelas (Fase 4, migration V4)
+
+Todas com RLS. `appointments` ganhou `schedule_changed_at` (quando o horário foi definido; evita lembrete atrasado para quem marcou depois do momento do lembrete).
+
+| Tabela | Descrição |
+|---|---|
+| `whatsapp_integrations` | Uma por barbearia: status, método (`MANUAL`/`EMBEDDED_SIGNUP`), Phone Number ID (único entre barbearias), WABA ID, **token criptografado** (`bytea`, AES-256-GCM), número e nome verificados, datas de conexão e validação, último erro. CHECK: desconectada não guarda token nem IDs |
+| `whatsapp_templates` | Nome e idioma do modelo por finalidade, com o status lido na Meta |
+| `whatsapp_messages` | Uma linha por notificação enviada: modelo, `wamid` (ID da Meta, único), status de entrega, tentativas, código e título do erro. **Não guarda texto nem telefone** |
+| `whatsapp_conversations` | Telefone e horário da última mensagem recebida (janela de 24 h). Sem conteúdo |
+| `notification_preferences` | Mensagens ativas e antecedência dos lembretes (em minutos, múltiplos de 60, de 1 h a 7 dias) |
+| `notification_outbox` | Fila: agendamento, tipo, `dedup_key` (única por barbearia), horário esperado, status (`PENDING`, `PROCESSING`, `SENT`, `FAILED`, `SKIPPED`), tentativas, próxima tentativa, reserva (`lease_until`), motivo/erro. Índices parciais para a fila |
+
 ## Row Level Security
 
 Funções auxiliares: `app_current_tenant()` lê `app.tenant_id` e `app_is_system()` lê `app.system`. Política padrão:
@@ -79,4 +92,4 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## Modelo planejado (próximas fases)
 
-`whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `notification_preferences`, `notification_outbox`, `subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.
+`subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.

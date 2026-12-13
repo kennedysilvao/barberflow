@@ -121,3 +121,36 @@ O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem
 | `TOO_MANY_BOOKINGS` | 422 | Cliente já tem 3 agendamentos online em aberto |
 | `CANCELLATION_WINDOW_CLOSED` | 422 | Cancelamento pelo cliente fora do prazo |
 | `TOO_MANY_REQUESTS` | 429 | Limites das rotas públicas |
+
+## Endpoints (Fase 4)
+
+Nenhuma resposta contém o access token da Meta.
+
+| Método | Caminho | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/whatsapp` | `WHATSAPP_MANAGE` | Situação da integração: `NOT_CONFIGURED`, `PENDING`, `CONNECTED` ou `ERROR`; número, nome verificado, último erro |
+| GET / PUT | `/api/whatsapp/templates` | `WHATSAPP_MANAGE` | Nome e idioma do modelo de cada finalidade (`CONFIRMATION`, `REMINDER`, `CANCELLATION`, `RESCHEDULE`) |
+| POST | `/api/whatsapp/templates/check` | `WHATSAPP_MANAGE` | Consulta na Meta o status dos modelos configurados |
+| GET / PUT | `/api/notifications/preferences` | `WHATSAPP_MANAGE` | Mensagens ativas e antecedência dos dois lembretes (1 a 168 h) |
+| GET | `/api/notifications?status&page&size` | `WHATSAPP_MANAGE` | Histórico: tipo, situação na fila, tentativas, motivo/erro, status de entrega da Meta |
+| GET | `/api/admin/whatsapp?q` | SUPER_ADMIN | Barbearias com a situação do WhatsApp e falhas dos últimos 7 dias |
+| GET | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Configuração (IDs, `tokenConfigured`), modelos e falhas recentes |
+| PUT | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Grava Phone Number ID, WABA ID e token (opcional ao corrigir só os IDs) e valida na Meta |
+| POST | `/api/admin/whatsapp/{tenantId}/validate` | SUPER_ADMIN | Valida de novo credenciais e modelos |
+| DELETE | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Desconecta e apaga as credenciais |
+| GET | `/api/webhooks/whatsapp` | público (Meta) | Verificação da URL (`hub.mode`, `hub.verify_token`, `hub.challenge`) |
+| POST | `/api/webhooks/whatsapp` | público, com assinatura `X-Hub-Signature-256` | Status de entrega e mensagens recebidas. Sem CSRF; 401 se a assinatura for inválida, 503 se o webhook não estiver configurado |
+
+### Códigos de erro novos
+
+| Código | HTTP | Quando |
+|---|---|---|
+| `PHONE_NUMBER_IN_USE` | 409 | O Phone Number ID já está conectado a outra barbearia |
+| `TOKEN_REQUIRED` | 422 | Primeira configuração sem access token |
+| `WHATSAPP_NOT_CONFIGURED` | 422 | Validar, verificar modelos ou desconectar sem integração |
+| `META_REQUEST_FAILED` | 422 | A Meta recusou a consulta de modelos (mensagem resumida, sem token) |
+| `INVALID_TEMPLATES` | 422 | Não foram informados os quatro modelos |
+| `INVALID_REMINDER`, `DUPLICATE_REMINDER` | 422 | Antecedência fora de 1 a 168 h, ou dois lembretes com a mesma antecedência |
+| `ENCRYPTION_NOT_CONFIGURED` | 503 | Servidor sem `APP_CREDENTIALS_KEY` |
+| `INVALID_SIGNATURE` | 401 | Webhook com assinatura ausente ou inválida |
+| `WEBHOOK_NOT_CONFIGURED` | 503 | Servidor sem `META_APP_SECRET` |
