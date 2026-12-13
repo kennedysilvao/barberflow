@@ -1,0 +1,102 @@
+# BarberFlow — produção em um servidor (Docker Compose).
+#
+#   cp infrastructure/production/.env.production.example infrastructure/production/.env.production
+#   # preencha os valores (nunca versione o .env.production)
+#   docker compose -f infrastructure/production/docker-compose.prod.yml \
+#                  --env-file infrastructure/production/.env.production up -d --build
+#
+# Somente o Caddy publica portas (80/443). Banco, backend e frontend ficam na rede
+# interna. O Caddy obtém o certificado HTTPS automaticamente e sobrescreve o
+# X-Forwarded-For com o IP real do cliente. Guia completo: docs/deployment.md.
+name: barberflow-prod
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?defina POSTGRES_APP_USER}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?defina POSTGRES_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: ../infrastructure/docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_APP_USER: ${POSTGRES_APP_USER}
+      DB_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      DB_OWNER_USER: ${POSTGRES_USER}
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_FRONTEND_URL: https://${APP_DOMAIN:?defina APP_DOMAIN}
+      APP_COOKIE_SECURE: "true"
+      MAIL_HOST: ${MAIL_HOST:?defina MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM}
+      APP_CREDENTIALS_KEY: ${APP_CREDENTIALS_KEY:-}
+      APP_CREDENTIALS_KEY_PREVIOUS: ${APP_CREDENTIALS_KEY_PREVIOUS:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-v23.0}
+      APP_BOOTSTRAP_ADMIN_EMAIL: ${APP_BOOTSTRAP_ADMIN_EMAIL:-}
+      APP_BOOTSTRAP_ADMIN_NAME: ${APP_BOOTSTRAP_ADMIN_NAME:-Administrador da plataforma}
+      APP_RETENTION_ENABLED: ${APP_RETENTION_ENABLED:-true}
+    stop_grace_period: 40s
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:8080
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

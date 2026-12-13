@@ -1,0 +1,22 @@
+# Proxy de borda do BarberFlow (HTTPS automático com Let's Encrypt).
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Navegadores passam a usar só HTTPS neste domínio por 1 ano.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Área técnica do backend não é exposta (o health do actuator fica só na rede interna).
+	@internal path /actuator/*
+	respond @internal 404
+
+	# Sem trusted_proxies configurado, o Caddy IGNORA X-Forwarded-For vindo do
+	# cliente e envia o IP real da conexão: o limite por IP não pode ser burlado.
+	reverse_proxy frontend:3000
+}
