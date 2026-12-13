@@ -51,6 +51,7 @@ export interface TenantSettings {
   cancellationMinHours: number;
   slotIntervalMinutes: number;
   managerCanManageBarbers: boolean;
+  managerCanViewRevenue: boolean;
   timezone: string;
   availableTimezones: string[];
 }

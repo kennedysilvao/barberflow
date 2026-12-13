@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Building2, CalendarDays, Check, Scissors, Tag, Users } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { TodayCard } from "@/components/appointments/today-card";
+import { DashboardSummaryCard } from "@/components/dashboard/summary-card";
 import { PublicLinkCard } from "@/components/booking/public-link-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,7 +46,10 @@ export default function HomePage() {
     return (
       <div className="max-w-4xl">
         <PageHeader title={`Olá, ${firstName}`} description={`Bem-vindo(a) ao painel da ${me?.tenant?.tradeName}.`} />
-        <TodayCard />
+        <div className="space-y-6">
+          {can(me, "DASHBOARD_VIEW") && <DashboardSummaryCard />}
+          <TodayCard />
+        </div>
       </div>
     );
   }
@@ -89,6 +93,7 @@ function OwnerHome({ firstName, slug }: { firstName?: string; slug?: string }) {
     <div className="max-w-4xl space-y-6">
       <PageHeader title={`Olá, ${firstName}`} description={loaded && doneCount === steps.length
         ? "Sua barbearia está pronta para receber agendamentos." : "Vamos deixar sua barbearia pronta para receber agendamentos."} />
+      <DashboardSummaryCard />
       <TodayCard />
       {slug && <PublicLinkCard slug={slug} />}
       <Card>

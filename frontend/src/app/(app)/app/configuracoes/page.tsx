@@ -61,6 +61,7 @@ const schema = z.object({
   cancellationMinHours: z.string().refine((v) => /^\d+$/.test(v) && +v >= 0 && +v <= 168, "Use de 0 a 168 horas."),
   slotIntervalMinutes: z.string(),
   managerCanManageBarbers: z.boolean(),
+  managerCanViewRevenue: z.boolean(),
   timezone: z.string(),
 });
 type Values = z.infer<typeof schema>;
@@ -73,6 +74,7 @@ function toValues(s: TenantSettings): Values {
     cancellationMinHours: String(s.cancellationMinHours),
     slotIntervalMinutes: String(s.slotIntervalMinutes),
     managerCanManageBarbers: s.managerCanManageBarbers,
+    managerCanViewRevenue: s.managerCanViewRevenue,
     timezone: s.timezone,
   };
 }
@@ -138,6 +140,7 @@ function RulesForm({ settings, canEdit }: { settings: TenantSettings; canEdit: b
         cancellationMinHours: Number(v.cancellationMinHours),
         slotIntervalMinutes: Number(v.slotIntervalMinutes),
         managerCanManageBarbers: v.managerCanManageBarbers,
+        managerCanViewRevenue: v.managerCanViewRevenue,
         timezone: v.timezone,
       });
       reset(toValues(saved));
@@ -195,7 +198,7 @@ function RulesForm({ settings, canEdit }: { settings: TenantSettings; canEdit: b
           <CardHeader>
             <CardTitle>Permissões da equipe</CardTitle>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="space-y-3 pt-2">
             <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
               <div className="space-y-1">
                 <Label htmlFor="managerBarbers">Gerentes podem gerenciar barbeiros</Label>
@@ -205,6 +208,17 @@ function RulesForm({ settings, canEdit }: { settings: TenantSettings; canEdit: b
               </div>
               <Controller control={control} name="managerCanManageBarbers" render={({ field }) => (
                 <Switch id="managerBarbers" checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit} />
+              )} />
+            </div>
+            <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+              <div className="space-y-1">
+                <Label htmlFor="managerRevenue">Gerentes podem ver o faturamento estimado</Label>
+                <p className="text-sm text-muted-foreground">
+                  Valores em reais nos Indicadores e nos relatórios. Sem esta opção, o gerente vê apenas as quantidades.
+                </p>
+              </div>
+              <Controller control={control} name="managerCanViewRevenue" render={({ field }) => (
+                <Switch id="managerRevenue" checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit} />
               )} />
             </div>
           </CardContent>

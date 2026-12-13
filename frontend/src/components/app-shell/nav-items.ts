@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Building2,
   CalendarDays,
   LayoutDashboard,
@@ -28,6 +29,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Início", href: "/app", icon: LayoutDashboard },
+  { label: "Indicadores", href: "/app/indicadores", icon: BarChart3, permission: "DASHBOARD_VIEW" },
   { label: "Agenda", href: "/app/agenda", icon: CalendarDays, permission: "APPOINTMENTS_OWN" },
   { label: "Clientes", href: "/app/clientes", icon: UserRound, permission: "CUSTOMERS_MANAGE" },
   { label: "Barbeiros", href: "/app/barbeiros", icon: Scissors, permission: "BARBERS_MANAGE" },

@@ -13,6 +13,7 @@ export type Permission =
   | "APPOINTMENTS_OWN"
   | "CUSTOMERS_MANAGE"
   | "DASHBOARD_VIEW"
+  | "REVENUE_VIEW"
   | "WHATSAPP_MANAGE";
 
 export type TenantRole = "OWNER" | "MANAGER" | "BARBER";
