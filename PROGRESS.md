@@ -7,8 +7,8 @@
 | 2. Gestão da barbearia | ✅ Concluída | 2026-12-12 |
 | 3. Agendamentos | ✅ Concluída | 2026-12-12 |
 | 4. WhatsApp | ✅ Concluída | 2026-12-12 |
-| 5. Dashboard | ⏳ Aguardando autorização | |
-| 6. Administração SaaS | — | |
+| 5. Dashboard | ✅ Concluída | 2026-12-12 |
+| 6. Administração SaaS | ⏳ Aguardando autorização | |
 | 7. Qualidade e lançamento | — | |
 
 ## Fase 1 — Fundação (2026-12-12)
@@ -138,6 +138,48 @@ Ponta a ponta contra a stack em containers: 52 verificações, todas OK. O backe
 - Duplicata possível só se o processo cair entre a resposta da Meta e a gravação do resultado: a Cloud API não tem chave de idempotência.
 - Verificação visual manual das telas.
 
+## Fase 5 — Dashboard (2026-12-12)
+
+**Entregue**
+- Módulo `dashboard`:
+  - `GET /api/dashboard`: situação atual (hoje, semana, futuros) e indicadores do período;
+  - `GET /api/dashboard/report`: CSV de agendamentos, barbeiros ou serviços.
+- Indicadores pedidos:
+  - agendamentos do dia, da semana e futuros;
+  - cancelamentos (pelo cliente ou pela barbearia);
+  - atendimentos concluídos e não comparecimentos;
+  - faturamento estimado e ticket médio;
+  - serviços mais agendados;
+  - desempenho dos barbeiros;
+  - filtro por período (até 366 dias).
+- O faturamento estimado considera só os concluídos, pelo preço registrado no agendamento. A tela deixa claro que não é fluxo de caixa nem lucro.
+- Permissão `REVENUE_VIEW`: o gerente vê as quantidades, e os valores só se o proprietário liberar em Configurações (Flyway V5).
+- Frontend:
+  - página **Indicadores**: períodos prontos ou personalizado; cartões; gráfico por dia, semana ou mês com detalhes ao passar o mouse e tabela equivalente; serviços; barbeiros; menu de relatórios;
+  - resumo no início do painel;
+  - opção nova em Configurações.
+- Correção que já existia antes desta fase: parâmetro obrigatório ausente respondia 500; agora responde 400.
+
+**Testes:** 184 testes no backend (10 novos), todos passando. Frontend: typecheck, lint e build sem erros.
+
+Ponta a ponta contra a stack em containers: 50 verificações, todas OK. Os dados foram criados pela API, com agendamentos movidos para o passado no banco e concluídos pela API. Foram conferidos:
+- números e reajuste de preço;
+- CSV pelo proxy, com BOM e acentos;
+- auditoria e permissões;
+- isolamento e páginas.
+
+**Problemas encontrados e resolvidos**
+- `MissingServletRequestParameterException` caía no tratamento genérico (500): agora 400 `MALFORMED_REQUEST`.
+- Na primeira execução do teste ponta a ponta, o próprio script falhou de duas formas:
+  - marcou o mesmo cliente em dois barbeiros no mesmo horário, e a aplicação recusou corretamente com `CUSTOMER_OVERLAP`;
+  - três números esperados estavam errados.
+- Depois de corrigido, o script deu 50/50.
+
+**Pendências**
+- Verificação visual manual das telas (o gráfico e o menu de relatórios não foram vistos em navegador).
+- Indicadores somam em memória (até 366 dias). Se o volume crescer muito, criar resumo diário.
+- Indicadores gerais da plataforma (SUPER_ADMIN): Fase 6.
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
@@ -158,3 +200,6 @@ Ponta a ponta contra a stack em containers: 52 verificações, todas OK. O backe
 - Lembretes criados na hora do envio (processo periódico), e não na marcação: respeitam remarcações e mudanças de configuração.
 - Token recusado pela Meta pausa a fila sem gastar tentativas. A validação seguinte retoma os envios.
 - Sem Redis: fila no PostgreSQL com `SKIP LOCKED`.
+- Indicadores calculados na hora a partir dos agendamentos (sem tabela de resumo), no fuso da barbearia; agendamento entra no período pela data de início.
+- Faturamento do gerente desligado por padrão (`REVENUE_VIEW` configurável), atendendo a "indicadores permitidos" da especificação.
+- Relatórios em CSV para Excel em português (`;`, vírgula decimal, BOM), sem PDF no MVP.

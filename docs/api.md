@@ -154,3 +154,21 @@ Nenhuma resposta contém o access token da Meta.
 | `ENCRYPTION_NOT_CONFIGURED` | 503 | Servidor sem `APP_CREDENTIALS_KEY` |
 | `INVALID_SIGNATURE` | 401 | Webhook com assinatura ausente ou inválida |
 | `WEBHOOK_NOT_CONFIGURED` | 503 | Servidor sem `META_APP_SECRET` |
+
+## Endpoints (Fase 5)
+
+Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
+
+| Método | Caminho | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/dashboard?from&to` | `DASHBOARD_VIEW` (proprietário e gerente) | Situação atual (`snapshot`: hoje, semana de segunda a domingo, futuros em aberto) e indicadores do período: totais por status, cancelamentos por quem cancelou, origem, série diária, serviços mais agendados e desempenho dos barbeiros |
+| GET | `/api/dashboard/report?type&from&to` | `DASHBOARD_VIEW` | CSV (`;`, vírgula decimal, BOM UTF-8). `type`: `APPOINTMENTS` (um agendamento por linha), `BARBERS` ou `SERVICES`. Cada exportação é auditada (`REPORT_EXPORTED`) |
+
+**Faturamento estimado.** `revenueCents`, `averageTicketCents` e os valores por dia, serviço e barbeiro vêm `null` para quem não tem `REVENUE_VIEW`; nesse caso o CSV não traz a coluna de valor. O proprietário sempre tem essa permissão. O gerente só a recebe se `managerCanViewRevenue` estiver ligado (novo campo obrigatório em `PUT /api/tenant/settings`).
+
+**Regras de cálculo.**
+- Um agendamento entra no período pela data de início.
+- "Agendamentos" (`booked`) não inclui os cancelados.
+- O faturamento estimado soma o preço registrado nos agendamentos concluídos.
+
+**Novo código de erro:** `INVALID_PERIOD` (422), quando o período está invertido ou passa de 366 dias. Parâmetro ausente agora responde 400 `MALFORMED_REQUEST` em todos os endpoints; antes respondia 500.

@@ -30,10 +30,15 @@ Pacotes por domínio em `br.com.barberflow`:
 | `booking` | Página pública de agendamento (sem login) |
 | `whatsapp` | Integração com a Cloud API da Meta (WhatsAppIntegration): cliente HTTP, credenciais, modelos, envio, webhooks, registro de mensagens |
 | `notification` | Preferências, outbox, lembretes e envio em segundo plano |
+| `dashboard` | Indicadores do período e relatórios CSV |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
-Próximas fases adicionam `dashboard`, `subscription` e `platformadmin`.
+Próximas fases adicionam `subscription` e `platformadmin`.
+
+### Indicadores (dashboard)
+
+O `AppointmentService.factsBetween` devolve uma projeção JPQL enxuta dos agendamentos do período. A consulta é filtrada pelo tenant e pelo RLS. O `DashboardService` agrega em memória, convertendo cada início para o fuso da barbearia. Isso resolve a divisão por dia sem SQL nativo, que é proibido. O período máximo de 366 dias limita o volume. Se uma barbearia crescer a ponto de pesar, o passo seguinte é uma tabela de resumo diário, sem mudar a API.
 
 As regras ficam em `ArchitectureTest` (ArchUnit): sem ciclos entre módulos, controllers sem acesso direto a repositórios, `shared` independente do domínio.
 

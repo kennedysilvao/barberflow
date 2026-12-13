@@ -56,6 +56,15 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Regras da Meta | Somente modelos aprovados (permitidos fora da janela de 24 h). Erros de limite são tratados com nova tentativa e espera crescente; tentativas limitadas |
 | Auditoria | Configuração, validação e desconexão do WhatsApp; alteração de modelos e de preferências |
 
+## Implementado (Fase 5)
+
+| Área | Medida |
+|---|---|
+| Faturamento | Nova permissão `REVENUE_VIEW`. O gerente só a recebe com `manager_can_view_revenue`. Sem ela, a API devolve os valores como `null` e o CSV omite a coluna; não é apenas a tela que os esconde |
+| Relatórios | Somente `DASHBOARD_VIEW` (proprietário e gerente). Sem cache (`Cache-Control: no-store`). Exportação auditada com tipo, período e quantidade de linhas. Proteção contra CSV injection (célula que começa com `= + - @` ganha apóstrofo) |
+| Dados pessoais | O CSV de agendamentos traz apenas o nome do cliente, sem telefone, e-mail ou observações |
+| Isolamento | Agregação sobre consulta filtrada por tenant e RLS. Teste comprova que outra barbearia no mesmo período não entra nos números |
+
 ## Pendências conhecidas
 
 | Item | Fase | Observação |
@@ -81,6 +90,7 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Consentimento de WhatsApp (data e origem) | Comprovar o consentimento para mensagens | Consentimento |
 | Histórico de agendamentos | Agenda e histórico do cliente | Execução de contrato / legítimo interesse |
 | Mensagens enviadas pelo WhatsApp (tipo, modelo, status de entrega; sem texto nem telefone) | Comprovar e acompanhar os avisos | Consentimento |
+| Nome do cliente no relatório CSV exportado pela equipe | Gestão da barbearia (arquivo fica sob responsabilidade de quem exporta) | Legítimo interesse |
 | Telefone e horário da última mensagem recebida do cliente (sem conteúdo) | Regra da janela de atendimento da Meta | Legítimo interesse |
 | Nome, telefone e dados do agendamento enviados à Meta no momento do envio | Entrega da mensagem (Meta como operadora) | Consentimento |
 | IP e telefone (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |

@@ -79,6 +79,11 @@ Todas com RLS. `appointments` ganhou `schedule_changed_at` (quando o horário fo
 | `notification_preferences` | Mensagens ativas e antecedência dos lembretes (em minutos, múltiplos de 60, de 1 h a 7 dias) |
 | `notification_outbox` | Fila: agendamento, tipo, `dedup_key` (única por barbearia), horário esperado, status (`PENDING`, `PROCESSING`, `SENT`, `FAILED`, `SKIPPED`), tentativas, próxima tentativa, reserva (`lease_until`), motivo/erro. Índices parciais para a fila |
 
+## Alterações da Fase 5 (migration V5)
+
+- `tenant_settings.manager_can_view_revenue` (padrão `false`): o gerente só vê o faturamento estimado se o proprietário permitir.
+- Os indicadores não têm tabela própria. São calculados a partir de `appointments`, usando o índice `appointments_time_ix` (`tenant_id, starts_at`). O preço vem de `price_cents`, copiado na marcação.
+
 ## Row Level Security
 
 Funções auxiliares: `app_current_tenant()` lê `app.tenant_id` e `app_is_system()` lê `app.system`. Política padrão:
