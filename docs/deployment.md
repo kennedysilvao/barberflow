@@ -22,6 +22,7 @@
    - defina `APP_CREDENTIALS_KEY` (guarde a chave: sem ela, os tokens salvos não abrem), `META_APP_SECRET` e `META_WEBHOOK_VERIFY_TOKEN`;
    - cadastre o webhook `https://SEU-DOMINIO/api/webhooks/whatsapp` na Meta.
    - Ver [whatsapp.md](whatsapp.md).
+9. **Primeiro administrador:** defina `APP_BOOTSTRAP_ADMIN_EMAIL` (com SMTP funcionando), suba o backend e use o link recebido por e-mail para criar a senha. Depois disso a variável pode ficar como está (não recria nem promove contas) ou ser esvaziada.
 
 ## Instância única vs. múltiplas
 

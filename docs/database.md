@@ -84,6 +84,14 @@ Todas com RLS. `appointments` ganhou `schedule_changed_at` (quando o horário fo
 - `tenant_settings.manager_can_view_revenue` (padrão `false`): o gerente só vê o faturamento estimado se o proprietário permitir.
 - Os indicadores não têm tabela própria. São calculados a partir de `appointments`, usando o índice `appointments_time_ix` (`tenant_id, starts_at`). O preço vem de `price_cents`, copiado na marcação.
 
+## Tabelas (Fase 6, migration V6)
+
+| Tabela | Conteúdo |
+|---|---|
+| `tenants` (novas colunas) | `status_reason` (motivo do bloqueio) e `status_changed_at` |
+| `subscription_plans` | Global, sem `tenant_id` nem RLS (`@GlobalEntity`): código único e imutável, nome, descrição, preço informativo, `max_barbers` e `max_staff_users` (1–1000 ou sem limite), `whatsapp_enabled`, `is_default` (índice único parcial: um só padrão; o padrão precisa estar ativo), `active`. Semente: "Padrão", sem limites |
+| `tenant_subscriptions` | Uma por barbearia (`tenant_id` único, RLS): plano, situação (`TRIAL`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`), início, fim do teste, pago até e observações internas. Barbearias existentes receberam o plano padrão como `ACTIVE` |
+
 ## Row Level Security
 
 Funções auxiliares: `app_current_tenant()` lê `app.tenant_id` e `app_is_system()` lê `app.system`. Política padrão:
@@ -97,4 +105,4 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## Modelo planejado (próximas fases)
 
-`subscription_plans`, `tenant_subscriptions`, `data_deletion_requests`.
+`data_deletion_requests`.

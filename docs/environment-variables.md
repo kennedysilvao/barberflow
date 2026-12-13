@@ -31,6 +31,8 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `META_GRAPH_API_VERSION` | `v23.0` | Versão da Graph API |
 | `META_GRAPH_BASE_URL` | `https://graph.facebook.com` | Só para testes locais com simulador. Não altere em produção |
 | `APP_NOTIFICATION_JOBS_ENABLED` | `true` | Liga os processos de envio e lembretes |
+| `APP_BOOTSTRAP_ADMIN_EMAIL` | vazio | Se preenchido e o e-mail ainda não existir, cria o primeiro SUPER_ADMIN na inicialização e envia por e-mail o link para ele definir a senha. Nunca promove uma conta existente |
+| `APP_BOOTSTRAP_ADMIN_NAME` | `Administrador da plataforma` | Nome desse administrador |
 
 Fila de notificações (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Guia completo: [whatsapp.md](whatsapp.md).
 

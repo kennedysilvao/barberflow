@@ -42,7 +42,11 @@ Em desenvolvimento via `http://`, mantenha `APP_COOKIE_SECURE=false` no `.env`. 
 1. Acesse http://localhost:3000/cadastro e cadastre uma barbearia.
 2. Para testar a recuperação de senha, abra o e-mail em http://localhost:8025 (Mailpit).
 
-### Criar um SUPER_ADMIN (temporário, até a Fase 6)
+### Criar um SUPER_ADMIN
+
+Defina `APP_BOOTSTRAP_ADMIN_EMAIL` no `.env` com um e-mail que ainda não tenha conta e reinicie o backend. O link para definir a senha chega no Mailpit (http://localhost:8025). O administrador acessa **Plataforma**, **Barbearias** e **Planos**.
+
+Alternativa manual (contas já existentes):
 
 ```bash
 docker compose exec postgres psql -U barberflow_owner -d barberflow

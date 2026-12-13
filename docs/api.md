@@ -172,3 +172,41 @@ Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
 - O faturamento estimado soma o preço registrado nos agendamentos concluídos.
 
 **Novo código de erro:** `INVALID_PERIOD` (422), quando o período está invertido ou passa de 366 dias. Parâmetro ausente agora responde 400 `MALFORMED_REQUEST` em todos os endpoints; antes respondia 500.
+
+## Endpoints (Fase 6)
+
+Área da plataforma: todas as rotas `/api/admin/**` exigem SUPER_ADMIN (403 para os perfis de barbearia, 401 sem sessão).
+
+| Método | Caminho | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/admin/overview` | SUPER_ADMIN | Barbearias por situação e novas em 30 dias, assinaturas por situação, barbearias por plano, usuários e barbeiros ativos, agendamentos em 30 dias, WhatsApp por situação, falhas em 7 dias e as últimas barbearias |
+| GET | `/api/admin/tenants?q&status&page&size` | SUPER_ADMIN | Busca paginada por nome, slug ou e-mail (curingas `% _ \\` são ignorados). Cada linha traz assinatura, uso e situação do WhatsApp (`null` = não configurado) |
+| POST | `/api/admin/tenants` | SUPER_ADMIN | Cria a barbearia e o proprietário **sem senha**: ele recebe por e-mail um link (72 h) para defini-la. `planId` opcional (padrão: plano padrão) e `subscriptionStatus` obrigatório |
+| GET | `/api/admin/tenants/{id}` | SUPER_ADMIN | Detalhe: resumo, dados cadastrais, motivo e data do bloqueio, proprietários e uso × limites do plano |
+| PUT | `/api/admin/tenants/{id}` | SUPER_ADMIN | Edita os dados cadastrais (mesmo corpo de `PUT /api/tenant`; o slug não muda) |
+| POST | `/api/admin/tenants/{id}/block` | SUPER_ADMIN | Bloqueia com motivo obrigatório (até 300 caracteres). Efeito imediato: sessões caem, login responde 403 `ACCOUNT_UNAVAILABLE`, página pública e link de gestão do cliente respondem 404 e as mensagens pendentes são descartadas |
+| POST | `/api/admin/tenants/{id}/activate` | SUPER_ADMIN | Reativa e limpa o motivo |
+| PUT | `/api/admin/tenants/{id}/subscription` | SUPER_ADMIN | Plano, situação (`TRIAL`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`), fim do teste, pago até e observações internas |
+| GET | `/api/admin/tenants/{id}/users` | SUPER_ADMIN | Vínculos da barbearia (nome, e-mail, perfil, situação, último acesso) |
+| POST | `/api/admin/tenants/{id}/owner-access` | SUPER_ADMIN | Reenvia ao proprietário o link para definir a senha (204) |
+| GET | `/api/admin/plans` | SUPER_ADMIN | Planos com a quantidade de barbearias em cada um |
+| POST | `/api/admin/plans` | SUPER_ADMIN | Cria (`code` imutável + `terms`: nome, descrição, preço informativo, máx. de barbeiros, máx. de acessos, WhatsApp) |
+| PUT | `/api/admin/plans/{id}` | SUPER_ADMIN | Edita `terms` e `active` |
+| POST | `/api/admin/plans/{id}/default` | SUPER_ADMIN | Define o plano usado em novos cadastros |
+| GET | `/api/plan` | `TENANT_SETTINGS_MANAGE` | Plano, situação, datas e uso × limites da própria barbearia (sem observações internas) |
+
+**Limites.** Valem só para o que é novo: cadastrar ou reativar barbeiro, convidar ou reativar acesso. Os acessos contam vínculos ativos e convites pendentes, incluindo o proprietário. Nada que já existe é desativado. Plano sem WhatsApp faz as mensagens serem descartadas com motivo `PLAN_RESTRICTED`; barbearia bloqueada, com `ACCOUNT_BLOCKED`.
+
+**Cobrança.** Não há gateway nem cobrança automática. Preço, situação e datas são controlados manualmente pela plataforma. A situação da assinatura é informativa; o que libera ou bloqueia o acesso é a situação da barbearia.
+
+### Códigos de erro novos
+
+| Código | Status | Quando |
+|---|---|---|
+| `PLAN_LIMIT_REACHED` | 422 | Barbeiro ou acesso além do limite do plano |
+| `PLAN_CODE_TAKEN` | 409 | Código de plano repetido |
+| `DEFAULT_PLAN_REQUIRED` | 422 | Tentativa de desativar o plano padrão |
+| `PLAN_INACTIVE` | 422 | Plano inativo escolhido como padrão ou para uma barbearia |
+| `INVALID_SUBSCRIPTION_DATES` | 422 | "Pago até" anterior ao fim do teste |
+| `REASON_REQUIRED` | 422 | Bloqueio sem motivo |
+| `OWNER_NOT_FOUND` | 422 | Reenvio de acesso para barbearia sem proprietário ativo |

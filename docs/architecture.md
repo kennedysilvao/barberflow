@@ -31,10 +31,20 @@ Pacotes por domínio em `br.com.barberflow`:
 | `whatsapp` | Integração com a Cloud API da Meta (WhatsAppIntegration): cliente HTTP, credenciais, modelos, envio, webhooks, registro de mensagens |
 | `notification` | Preferências, outbox, lembretes e envio em segundo plano |
 | `dashboard` | Indicadores do período e relatórios CSV |
+| `subscription` | Planos, assinatura de cada barbearia e verificação de limites |
+| `platform` | Painel SUPER_ADMIN: visão geral, barbearias, planos e bootstrap do primeiro administrador |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`; `subscription` → `tenant`; `barber`, `team`, `notification` e `auth` → `subscription`; `platform` → `auth`, `subscription`, `tenant`, `user`, `barber`, `team`, `appointment`, `whatsapp`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
-Próximas fases adicionam `subscription` e `platformadmin`.
+### Administração da plataforma
+
+O SUPER_ADMIN não pertence a nenhuma barbearia. As consultas entre barbearias ficam em classes `@SystemAccess` (`TenantAdministration`, `PlanCatalog`, `PlatformMetrics`), que usam `inSystem` e agregam por `tenant_id` em JPQL. Dados de uma barbearia específica (proprietários, uso do plano) são lidos com `inTenant`, sob o RLS normal. Toda ação administrativa é auditada na barbearia afetada.
+
+**Decisões:**
+- O acesso é controlado pela situação da barbearia (ativa/bloqueada). A situação da assinatura só informa; trocar para "em atraso" não bloqueia nada sozinho.
+- Limites barram só o que é novo; não desativam o que já existe ao rebaixar o plano.
+- Ninguém define senha de outra pessoa: barbearia criada pela plataforma recebe link de boas-vindas.
+- O primeiro SUPER_ADMIN vem de `APP_BOOTSTRAP_ADMIN_EMAIL` (só cria conta nova, nunca promove uma existente). Outros administradores continuam manuais.
 
 ### Indicadores (dashboard)
 

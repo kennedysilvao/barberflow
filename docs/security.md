@@ -65,6 +65,17 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Dados pessoais | O CSV de agendamentos traz apenas o nome do cliente, sem telefone, e-mail ou observações |
 | Isolamento | Agregação sobre consulta filtrada por tenant e RLS. Teste comprova que outra barbearia no mesmo período não entra nos números |
 
+## Implementado (Fase 6)
+
+| Área | Medida |
+|---|---|
+| Acesso | `/api/admin/**` só para SUPER_ADMIN, verificado no backend (`@PreAuthorize`). O SUPER_ADMIN continua sem acesso às rotas de dados de uma barbearia |
+| Bloqueio | Efeito imediato: a sessão é revalidada a cada requisição, então quem está logado cai na hora. Login responde 403, página pública e link de gestão do cliente respondem 404 e mensagens pendentes são descartadas. Corrigida uma falha anterior: o link de gestão do cliente continuava funcionando com a barbearia bloqueada |
+| Senhas | A plataforma nunca define nem vê senhas. Proprietário criado pelo painel e o primeiro SUPER_ADMIN recebem link de uso único (72 h) para definir a própria senha. O bootstrap não aceita senha em variável de ambiente e nunca promove conta existente |
+| Dados internos | Motivo do bloqueio e observações da assinatura aparecem só para o SUPER_ADMIN; `/api/plan` do proprietário não os inclui |
+| Auditoria | Criação, edição, bloqueio, reativação, troca de assinatura, reenvio de acesso e bootstrap ficam em `audit_logs`, com o administrador como autor |
+| Busca | Curingas do `LIKE` removidos do termo; JPQL parametrizado |
+
 ## Pendências conhecidas
 
 | Item | Fase | Observação |

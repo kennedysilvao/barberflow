@@ -8,8 +8,8 @@
 | 3. Agendamentos | ✅ Concluída | 2026-12-12 |
 | 4. WhatsApp | ✅ Concluída | 2026-12-12 |
 | 5. Dashboard | ✅ Concluída | 2026-12-12 |
-| 6. Administração SaaS | ⏳ Aguardando autorização | |
-| 7. Qualidade e lançamento | — | |
+| 6. Administração SaaS | ✅ Concluída | 2026-12-12 |
+| 7. Qualidade e lançamento | ⏳ Aguardando autorização | |
 
 ## Fase 1 — Fundação (2026-12-12)
 
@@ -37,7 +37,7 @@
 - Em produção, o proxy reverso deve sobrescrever `X-Forwarded-For` (ver `docs/deployment.md`).
 - Textos de termos de uso e política de privacidade (jurídico).
 - SMTP de produção.
-- Cadastro de SUPER_ADMIN é manual (SQL) até a Fase 6.
+- Cadastro de SUPER_ADMIN é manual (SQL) até a Fase 6 (resolvido na Fase 6 com o bootstrap por e-mail).
 
 ## Fase 2 — Gestão da barbearia (2026-12-12)
 
@@ -178,7 +178,37 @@ Ponta a ponta contra a stack em containers: 50 verificações, todas OK. Os dado
 **Pendências**
 - Verificação visual manual das telas (o gráfico e o menu de relatórios não foram vistos em navegador).
 - Indicadores somam em memória (até 366 dias). Se o volume crescer muito, criar resumo diário.
-- Indicadores gerais da plataforma (SUPER_ADMIN): Fase 6.
+- Indicadores gerais da plataforma (SUPER_ADMIN): resolvido na Fase 6.
+
+## Fase 6 — Administração SaaS (2026-12-12)
+
+**Entregue**
+- Flyway V6: motivo e data do bloqueio em `tenants`; `subscription_plans` (plano "Padrão" sem limites); `tenant_subscriptions` com RLS.
+- Módulos `subscription` (planos, assinatura, limites) e `platform` (painel SUPER_ADMIN).
+- Painel exclusivo do SUPER_ADMIN:
+  - **Plataforma**: barbearias por situação, novas em 30 dias, assinaturas por situação e por plano, usuários e barbeiros ativos, agendamentos em 30 dias, WhatsApp por situação e falhas em 7 dias, últimas barbearias;
+  - **Barbearias**: busca, filtro, paginação e criação (proprietário recebe link de boas-vindas para definir a senha);
+  - detalhe da barbearia: bloqueio com motivo e reativação, uso × limites, WhatsApp, assinatura (plano, situação, datas, observações internas), acessos com reenvio de link e edição de dados;
+  - **Planos**: cadastro, edição, ativação e plano padrão.
+- Limites básicos por plano: barbeiros ativos, acessos da equipe e WhatsApp. Valem para o que é novo.
+- Assinatura com controle manual (sem gateway, sem cobrança automática). Autocadastro entra em teste no plano padrão.
+- Proprietário vê o plano, a situação e o uso na página **Barbearia** (`GET /api/plan`).
+- Bootstrap opcional do primeiro SUPER_ADMIN por `APP_BOOTSTRAP_ADMIN_EMAIL`, sem senha no ambiente.
+- Todas as ações administrativas auditadas.
+
+**Testes:** 192 testes no backend (8 novos), todos passando. Frontend: typecheck, lint e build sem erros.
+
+Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel restrito, planos, criação com link lido no Mailpit, limites, assinatura, edição, bloqueio e reativação, auditoria, páginas, token ausente dos logs).
+
+**Problemas encontrados e resolvidos**
+- Falha anterior a esta fase: com a barbearia bloqueada, o link de gestão do agendamento (cliente) ainda funcionava. Agora responde 404, como a página pública.
+- O cartão do plano usava um formatador de data inexistente; criado `formatDate` para datas de calendário, sem conversão de fuso.
+- No ponta a ponta, três expectativas do próprio script estavam erradas (busca só com curinga devolve tudo, data de teste no passado é permitida, WhatsApp sem integração vem `null`). A aplicação estava correta.
+
+**Pendências**
+- Verificação visual manual das telas novas em navegador.
+- Outros SUPER_ADMIN além do primeiro continuam manuais (SQL).
+- Cobrança automática e gateway ficam fora do MVP, como pedido.
 
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
@@ -203,3 +233,7 @@ Ponta a ponta contra a stack em containers: 50 verificações, todas OK. Os dado
 - Indicadores calculados na hora a partir dos agendamentos (sem tabela de resumo), no fuso da barbearia; agendamento entra no período pela data de início.
 - Faturamento do gerente desligado por padrão (`REVENUE_VIEW` configurável), atendendo a "indicadores permitidos" da especificação.
 - Relatórios em CSV para Excel em português (`;`, vírgula decimal, BOM), sem PDF no MVP.
+- Acesso controlado pela situação da barbearia; a situação da assinatura é informativa e manual.
+- Limites do plano barram só o que é novo; rebaixar o plano não desativa barbeiros nem acessos.
+- Slug não é alterado pelo administrador (quebraria links já divulgados).
+- Preço do plano é informativo; não há cobrança automática.
