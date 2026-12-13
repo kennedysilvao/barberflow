@@ -2,22 +2,37 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Cake, Mail, MessageCircle, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, Cake, Mail, MessageCircle, Pencil, Phone, ShieldOff, UserX } from "lucide-react";
+import { toast } from "sonner";
 import { StatusPill } from "@/components/appointments/status-pill";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
+import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
 import { useCustomerHistory } from "@/lib/appointments";
+import { can, useMe } from "@/lib/auth";
 import { useCustomer } from "@/lib/customers";
 import { datePart, formatInstantDate, formatLocalDate, formatLocalDateTime, formatMoney, formatPhone } from "@/lib/format";
+import { useAnonymizeCustomer } from "@/lib/privacy";
 
 export function CustomerDetail({ id }: { id: string }) {
   const { data: customer, isPending, error } = useCustomer(id);
   const history = useCustomerHistory(id);
   const [editing, setEditing] = useState(false);
+  const { data: me } = useMe();
+  const anonymize = useAnonymizeCustomer();
+
+  const erase = async () => {
+    try {
+      await anonymize.mutateAsync(id);
+      toast.success("Dados pessoais excluídos.");
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Não foi possível excluir os dados.");
+    }
+  };
 
   const stats = useMemo(() => {
     const list = history.data ?? [];
@@ -52,15 +67,38 @@ export function CustomerDetail({ id }: { id: string }) {
           <h1 className="text-2xl font-semibold tracking-tight">{customer.name}</h1>
           <p className="text-sm text-muted-foreground">Cliente desde {formatInstantDate(customer.createdAt)}</p>
         </div>
-        <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden /> Editar</Button>
+        {!customer.anonymizedAt && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setEditing(true)}><Pencil aria-hidden /> Editar</Button>
+            {can(me, "CUSTOMER_DATA_ERASE") && (
+              <ConfirmDialog
+                trigger={<Button variant="outline" className="text-destructive" disabled={anonymize.isPending}><UserX aria-hidden /> Excluir dados pessoais</Button>}
+                title="Excluir os dados pessoais deste cliente?"
+                description="Nome, telefone, e-mail, nascimento, observações e autorização de WhatsApp serão apagados, e os links de agendamento deixam de funcionar. O histórico de atendimentos continua, sem identificar a pessoa. Não é possível desfazer."
+                confirmLabel="Excluir dados"
+                destructive
+                onConfirm={erase}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-2">
           <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="flex items-center gap-2"><Phone className="size-4 text-muted-foreground" aria-hidden />
-              <a href={`tel:+${customer.phone}`} className="underline-offset-4 hover:underline">{formatPhone(customer.phone)}</a></p>
+            {customer.anonymizedAt && (
+              <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3">
+                <ShieldOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                Os dados pessoais deste cliente foram excluídos em {formatInstantDate(customer.anonymizedAt)}, a pedido (LGPD).
+                O histórico continua na agenda e nos indicadores, sem identificar a pessoa.
+              </p>
+            )}
+            {customer.phone && (
+              <p className="flex items-center gap-2"><Phone className="size-4 text-muted-foreground" aria-hidden />
+                <a href={`tel:+${customer.phone}`} className="underline-offset-4 hover:underline">{formatPhone(customer.phone)}</a></p>
+            )}
             {customer.email && <p className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" aria-hidden />{customer.email}</p>}
             {customer.birthDate && <p className="flex items-center gap-2"><Cake className="size-4 text-muted-foreground" aria-hidden />{formatLocalDate(`${customer.birthDate}T00:00:00`)}</p>}
             <p className="flex items-start gap-2"><MessageCircle className="mt-0.5 size-4 text-muted-foreground" aria-hidden />

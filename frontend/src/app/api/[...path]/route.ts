@@ -20,7 +20,10 @@ async function forward(request: NextRequest): Promise<Response> {
   const headers = new Headers(request.headers);
   HOP_BY_HOP.forEach((h) => headers.delete(h));
   headers.set("x-forwarded-host", request.headers.get("host") ?? "");
-  headers.set("x-forwarded-proto", request.nextUrl.protocol.replace(":", ""));
+  // Atrás do proxy de borda (HTTPS), o Next.js recebe HTTP: mantém o protocolo informado por ele.
+  if (!headers.has("x-forwarded-proto")) {
+    headers.set("x-forwarded-proto", request.nextUrl.protocol.replace(":", ""));
+  }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   let upstream: Response;

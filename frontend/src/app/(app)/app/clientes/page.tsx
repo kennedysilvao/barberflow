@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, MessageCircle, Plus, Search, UserRound } fro
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
+import { DeletionRequests } from "@/components/customers/deletion-requests";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,8 @@ export default function CustomersPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader title="Clientes" description="Cadastro, observações e histórico de atendimentos." actions={newButton} />
+
+      <DeletionRequests />
 
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -70,7 +73,9 @@ export default function CustomersPage() {
                     <Link href={`/app/clientes/${c.id}`} className="font-medium underline-offset-4 hover:underline"
                       onClick={(e) => e.stopPropagation()}>{c.name}</Link>
                   </td>
-                  <td className="px-4 py-3 tabular-nums">{formatPhone(c.phone)}</td>
+                  <td className="px-4 py-3 tabular-nums">
+                    {c.anonymizedAt ? <span className="text-muted-foreground">Dados excluídos</span> : formatPhone(c.phone)}
+                  </td>
                   <td className="hidden px-4 py-3 sm:table-cell">
                     {c.whatsappOptIn
                       ? <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><MessageCircle className="size-3.5" aria-hidden /> Autorizado</span>

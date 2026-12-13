@@ -14,7 +14,8 @@ export type Permission =
   | "CUSTOMERS_MANAGE"
   | "DASHBOARD_VIEW"
   | "REVENUE_VIEW"
-  | "WHATSAPP_MANAGE";
+  | "WHATSAPP_MANAGE"
+  | "CUSTOMER_DATA_ERASE";
 
 export type TenantRole = "OWNER" | "MANAGER" | "BARBER";
 

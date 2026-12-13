@@ -6,7 +6,8 @@ import { api } from "@/lib/api";
 export interface Customer {
   id: string;
   name: string;
-  phone: string;
+  /** Nulo depois da exclusão dos dados (LGPD). */
+  phone: string | null;
   email: string | null;
   birthDate: string | null;
   notes: string | null;
@@ -14,6 +15,7 @@ export interface Customer {
   whatsappOptInAt: string | null;
   whatsappOptInSource: "ONLINE_BOOKING" | "STAFF" | null;
   createdAt: string;
+  anonymizedAt: string | null;
 }
 
 export interface CustomerInput {

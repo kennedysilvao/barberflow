@@ -12,7 +12,7 @@ import { useDebounced } from "@/lib/use-debounced";
 export interface PickedCustomer {
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
 }
 
 /** Busca de cliente por nome ou telefone, com cadastro rápido. */
@@ -46,7 +46,7 @@ export function CustomerPicker({ value, onChange }: {
         {isFetching && <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden />}
       </div>
       <ul className="divide-y rounded-lg border" aria-label="Clientes encontrados">
-        {(data?.items ?? []).map((c) => (
+        {(data?.items ?? []).filter((c) => !c.anonymizedAt).map((c) => (
           <li key={c.id}>
             <button type="button" onClick={() => onChange({ id: c.id, name: c.name, phone: c.phone })}
               className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">

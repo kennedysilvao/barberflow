@@ -128,6 +128,14 @@ export function useCancelBooking() {
   });
 }
 
+/** Pedido de exclusão dos dados pessoais à barbearia (LGPD). */
+export function useRequestDataDeletion() {
+  return useMutation({
+    mutationFn: (token: string) =>
+      api<void>("/public/appointments/data-deletion", { method: "POST", body: { token } }),
+  });
+}
+
 /** Link de gestão do cliente: o token fica no fragmento (#), que o navegador não envia ao servidor. */
 export function manageLink(token: string): string {
   return `${window.location.origin}/agendamento#${token}`;

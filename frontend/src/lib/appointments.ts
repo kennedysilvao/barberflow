@@ -18,7 +18,7 @@ export interface Appointment {
   priceCents: number;
   durationMinutes: number;
   notes: string | null;
-  customer: { id: string; name: string; phone: string };
+  customer: { id: string; name: string; phone: string | null };
   barber: { id: string; name: string; photoUrl: string | null };
   cancellationReason: string | null;
   cancelledBy: "STAFF" | "CUSTOMER" | null;

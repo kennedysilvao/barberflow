@@ -341,14 +341,15 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
             <Checkbox checked={optIn} onCheckedChange={(c) => setOptIn(c === true)} className="mt-0.5" />
             <span>
               Quero receber pelo WhatsApp a confirmação e o lembrete deste e dos próximos agendamentos em {shop.name}.
-              <span className="block text-muted-foreground">Opcional. Você pode pedir para parar a qualquer momento.</span>
+              <span className="block text-muted-foreground">Opcional. Para parar, responda SAIR a qualquer mensagem.</span>
             </span>
           </label>
           <Button type="submit" className="h-11 w-full text-base" disabled={book.isPending}>
             {book.isPending && <Loader2 className="animate-spin" aria-hidden />} Confirmar agendamento
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Usamos seu nome e telefone apenas para este atendimento na barbearia.
+            Usamos seu nome e telefone apenas para os atendimentos na barbearia.{" "}
+            <Link href="/privacidade" className="underline underline-offset-4">Política de privacidade</Link>
           </p>
         </form>
       </CardContent>

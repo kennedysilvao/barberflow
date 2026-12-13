@@ -81,7 +81,8 @@ export function AcceptInvitationForm() {
       <div className="space-y-1">
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 size-4 accent-[var(--primary)]" {...register("acceptTerms")} />
-          <span className="text-muted-foreground">Li e aceito os termos de uso e a política de privacidade do BarberFlow.</span>
+          <span className="text-muted-foreground">Li e aceito os <Link href="/termos" target="_blank" className="underline underline-offset-4">termos de uso</Link> e a{" "}
+            <Link href="/privacidade" target="_blank" className="underline underline-offset-4">política de privacidade</Link> do BarberFlow.</span>
         </label>
         {formState.errors.acceptTerms && (
           <p role="alert" className="text-sm text-destructive">{formState.errors.acceptTerms.message}</p>

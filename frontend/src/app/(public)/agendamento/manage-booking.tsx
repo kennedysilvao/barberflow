@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarX, Loader2 } from "lucide-react";
+import { CalendarX, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/appointments/status-pill";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
 import { datePart, formatDayLong, formatLocalDateTime, formatMoney, timePart } from "@/lib/format";
-import { useCancelBooking, useManageLookup } from "@/lib/public-booking";
+import { useCancelBooking, useManageLookup, useRequestDataDeletion } from "@/lib/public-booking";
 
 /** O token fica no fragmento (#…): nunca vai ao servidor nem aparece em logs. */
 function subscribe(callback: () => void) {
@@ -126,6 +126,58 @@ function BookingCard({ token }: { token: string }) {
       <Button variant="ghost" asChild className="w-full">
         <Link href={`/b/${booking.barbershopSlug}`}>Agendar outro horário</Link>
       </Button>
+      <PrivacyCard token={token} barbershopName={booking.barbershopName} />
     </div>
+  );
+}
+
+/** Direito do titular (LGPD): pedir à barbearia a exclusão dos dados pessoais. */
+function PrivacyCard({ token, barbershopName }: { token: string; barbershopName: string }) {
+  const request = useRequestDataDeletion();
+
+  const send = async () => {
+    try {
+      await request.mutateAsync(token);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Não foi possível enviar o pedido. Tente novamente.");
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent className="space-y-3 text-sm">
+        <p className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4 text-muted-foreground" aria-hidden /> Seus dados</p>
+        <p className="text-muted-foreground">
+          {barbershopName} guarda seu nome, telefone e histórico para cuidar dos seus agendamentos.
+          Veja a <Link href="/privacidade" className="underline underline-offset-4">política de privacidade</Link>.
+        </p>
+        {request.isSuccess ? (
+          <p role="status" className="rounded-lg bg-muted/60 p-3">
+            Pedido enviado. A barbearia tem até 15 dias para responder. Depois da exclusão, este link deixa de funcionar.
+          </p>
+        ) : (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm">Pedir a exclusão dos meus dados</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Pedir a exclusão dos seus dados?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  A barbearia vai apagar seu nome, telefone, e-mail e observações. Se você tiver um horário marcado,
+                  ela pode pedir que ele seja cancelado antes. Algumas informações podem ser mantidas quando a lei exigir.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Voltar</AlertDialogCancel>
+                <Button onClick={send} disabled={request.isPending}>
+                  {request.isPending && <Loader2 className="animate-spin" aria-hidden />} Enviar pedido
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </CardContent>
+    </Card>
   );
 }

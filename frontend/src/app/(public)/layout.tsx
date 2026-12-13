@@ -8,6 +8,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <footer className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
         Agendamento por
         <Link href="/" className="font-medium underline-offset-4 hover:underline">BarberFlow</Link>
+        <span aria-hidden>·</span>
+        <Link href="/privacidade" className="underline-offset-4 hover:underline">Privacidade</Link>
+        <span aria-hidden>·</span>
+        <Link href="/termos" className="underline-offset-4 hover:underline">Termos</Link>
       </footer>
     </div>
   );
