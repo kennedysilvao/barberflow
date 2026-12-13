@@ -24,6 +24,8 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | Servidor SMTP |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | vazio | Autenticação SMTP |
 | `MAIL_FROM` | `BarberFlow <nao-responda@barberflow.local>` | Remetente |
+| `MAIL_STARTTLS_REQUIRED` | `false` (`true` no compose de produção) | Recusa enviar sem STARTTLS. O STARTTLS é sempre usado quando o servidor oferece |
+| `DOCKER_MAIL_HOST` / `DOCKER_MAIL_PORT` | vazio (Mailpit) | Só na stack local em containers: servidor SMTP real no lugar do Mailpit |
 
 | `APP_CREDENTIALS_KEY` | vazio | Chave AES-256 (32 bytes em Base64) que criptografa os tokens da Meta. Gere com `openssl rand -base64 32`. Sem ela, não é possível salvar credenciais do WhatsApp |
 | `META_APP_SECRET` | vazio | App Secret do app da Meta; valida a assinatura dos webhooks. Vazio = webhook desativado (503) |

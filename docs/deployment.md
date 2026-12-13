@@ -23,6 +23,13 @@ Caminho pronto: um servidor Linux com Docker, usando `infrastructure/production/
 
    Preencha todos os valores. Senhas e chaves fortes: `openssl rand -base64 32`. O arquivo é ignorado pelo Git; nunca o versione.
 3. **SMTP transacional real** (Amazon SES, Resend, Postmark...) com SPF e DKIM no domínio. Sem e-mail, não há convites, recuperação de senha nem o link do primeiro administrador.
+
+   Com o **Resend**:
+   1. Em *Domains*, adicione o domínio do remetente (de preferência um subdomínio, como `mail.seudominio.com.br`) e crie no DNS os registros que o Resend mostrar (DKIM e SPF/MX). Aguarde o status *Verified*.
+   2. Crie o registro DMARC: `_dmarc.seudominio.com.br`, tipo TXT, valor `v=DMARC1; p=none;`.
+   3. Em *API Keys*, crie uma chave com permissão *Sending access*, restrita a esse domínio.
+   4. No `.env.production`: `MAIL_HOST=smtp.resend.com`, `MAIL_PORT=587`, `MAIL_USERNAME=resend`, `MAIL_PASSWORD=<chave re_...>`, `MAIL_STARTTLS_REQUIRED=true`, `MAIL_FROM=BarberFlow <nao-responda@mail.seudominio.com.br>`.
+   5. Teste pela tela *Esqueci minha senha* e confira a entrega em *Emails*, no painel do Resend.
 4. **Subir:**
 
    ```bash

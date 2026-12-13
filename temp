@@ -1,0 +1,37 @@
+O código está pronto. O que falta é infraestrutura, contas externas e validação. Desde a última lista, só o e-mail avançou.
+
+Bloqueia o lançamento
+Domínio barberflow.com.br. Falta confirmar que ele é seu: ele já está registrado no Registro.br e tem um DMARC p=reject configurado.
+Verificar o e-mail no Resend.
+Já feito: conta e chave criadas, STARTTLS no código, envio testado com o remetente de teste.
+Falta:
+criar os 3 registros na zona do Registro.br (send.mail, rsend.mail, resend._domainkey.mail) e esperar o Verified;
+voltar o MAIL_FROM para nao-responda@mail.barberflow.com.br;
+fazer o commit das mudanças de STARTTLS e da documentação, que ainda estão pendentes.
+Servidor. Contratar a VPS, apontar o registro A/AAAA do domínio e liberar as portas 80 e 443.
+.env.production.
+Gerar senhas e a APP_CREDENTIALS_KEY e guardá-las em cofre.
+Preencher APP_BOOTSTRAP_ADMIN_EMAIL e ACME_EMAIL.
+Para o e-mail: os dados do Resend e MAIL_STARTTLS_REQUIRED=true.
+Use uma chave do Resend só para produção, separada da que está no .env local.
+Textos jurídicos. Preencher os campos entre colchetes em /privacidade e /termos, fazer a revisão jurídica e confirmar o prazo de 5 anos da auditoria.
+Validar no servidor, depois do deploy:
+HTTPS e HSTS;
+IP real chegando pelo Caddy;
+e-mail entregue (convite, recuperação e o link do primeiro administrador);
+um backup e uma restauração reais.
+WhatsApp (bloqueia só se ele entrar na primeira versão)
+App Business na Meta, com META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN e o webhook em https://SEU-DOMINIO/api/webhooks/whatsapp.
+Os 4 modelos de mensagem aprovados, com as 6 variáveis de docs/whatsapp.md.
+Primeiro teste contra a Meta real. Se atrasar, dá para lançar sem WhatsApp.
+Recomendado antes de abrir para clientes
+Revisão visual manual no navegador, principalmente da agenda em grade, dos indicadores e dos relatórios.
+Monitoramento. Alerta de disponibilidade e de falha no backup.
+Limpar a base local. A barbearia "Teste Resend" é só local e não vai para produção, que começa com banco vazio. Fica a seu critério apagar.
+Pode ficar para depois
+Bucket4j distribuído: só é necessário com mais de uma instância.
+Troca de barbearia na interface: até lá, um e-mail que já tem conta não pode ser convidado.
+Remarcação pelo próprio cliente e link de gestão enviado pelo WhatsApp.
+Cobrança automática e SUPER_ADMIN adicional sem SQL.
+Resumo diário dos indicadores.
+O próximo passo é o item 1: confirmar se barberflow.com.br é seu. Os itens 2, 3 e 4 dependem dele.
