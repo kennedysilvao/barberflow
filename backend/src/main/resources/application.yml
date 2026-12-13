@@ -48,15 +48,6 @@ spring:
     port: ${MAIL_PORT:1025}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
-    properties:
-      # Criptografa a conexão quando o servidor oferece (Gmail, SES, Resend...).
-      # Com MAIL_STARTTLS_REQUIRED=true, recusa enviar a senha sem criptografia.
-      mail.smtp.starttls.enable: true
-      mail.smtp.starttls.required: ${MAIL_STARTTLS_REQUIRED:false}
-      # Sem espera infinita se o servidor de e-mail não responder.
-      mail.smtp.connectiontimeout: 10000
-      mail.smtp.timeout: 10000
-      mail.smtp.writetimeout: 10000
 
 server:
   # Termina as requisições em andamento antes de desligar (deploy sem erros).
