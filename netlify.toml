@@ -1,0 +1,10 @@
+# Deploy do frontend (Next.js) no Netlify.
+# O Netlify detecta o Next.js e aplica o adaptador oficial automaticamente.
+# Variável obrigatória no painel do Netlify: BACKEND_URL (URL HTTPS pública do backend).
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
