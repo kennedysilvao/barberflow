@@ -37,6 +37,9 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `APP_BOOTSTRAP_ADMIN_NAME` | `Administrador da plataforma` | Nome desse administrador |
 | `APP_CREDENTIALS_KEY_PREVIOUS` | vazio | Só durante a rotação: chave **antiga**. Na inicialização, os tokens são recifrados com `APP_CREDENTIALS_KEY`; depois esvazie |
 | `APP_RETENTION_ENABLED` | `true` | Limpeza diária dos dados vencidos (prazos em `app.privacy` e em [security.md](security.md)) |
+| `PORT` | `8080` | Porta HTTP. Render e similares definem automaticamente |
+| `DB_POOL_SIZE` | `10` | Conexões no pool. No Session Pooler do Supabase gratuito, use `5` |
+| `APP_PROXY_SECRET` | vazio | Só com backend separado do frontend ([deployment-free.md](deployment-free.md)): segredo compartilhado com o proxy do Next.js (mínimo 32 caracteres). Com ele, o backend só atende chamadas do proxy (resposta 404 para as demais, exceto `/actuator/health`) e lê o IP do cliente do header `X-BF-Client-IP`. Vazio = desligado |
 
 Fila de notificações (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Guia completo: [whatsapp.md](whatsapp.md).
 
@@ -47,3 +50,4 @@ Limites de segurança (ajustáveis em `application.yml`, prefixo `app.security`)
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `BACKEND_URL` | `http://localhost:8080` | Endereço do backend visto pelo servidor Next.js (runtime) |
+| `BACKEND_PROXY_SECRET` | vazio | Só no Netlify: mesmo valor de `APP_PROXY_SECRET` do backend. O proxy passa a enviar o segredo e o IP real do cliente (`x-nf-client-connection-ip`) |

@@ -1,0 +1,73 @@
+# Backend (Spring Boot) no Render, plano gratuito. Guia: docs/deployment-free.md.
+# Variáveis com "sync: false" são preenchidas no painel do Render (nunca versionar valores).
+services:
+  - type: web
+    name: barberflow-backend
+    runtime: docker
+    plan: free
+    # Mesma região do Supabase (East US / North Virginia): cada requisição faz várias consultas.
+    region: virginia
+    branch: main
+    dockerContext: ./backend
+    dockerfilePath: ./infrastructure/docker/backend.Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Plano gratuito: 512 MB de RAM. Heap menor, GC serial e menos threads.
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m -XX:+ExitOnOutOfMemoryError"
+      - key: SERVER_TOMCAT_THREADS_MAX
+        value: "40"
+      - key: DB_POOL_SIZE
+        value: "5"
+      # Falha no SMTP não deve derrubar o health check (o Render reiniciaria o backend).
+      - key: MANAGEMENT_HEALTH_MAIL_ENABLED
+        value: "false"
+
+      # Supabase (Session Pooler). Ex.: jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+      - key: DB_URL
+        sync: false
+      # barberflow_app.<ref-do-projeto>: usuário de runtime, sujeito ao RLS.
+      - key: DB_APP_USER
+        sync: false
+      - key: DB_APP_PASSWORD
+        sync: false
+      # postgres.<ref-do-projeto>: dono do schema, usado só pelo Flyway.
+      - key: DB_OWNER_USER
+        sync: false
+      - key: DB_OWNER_PASSWORD
+        sync: false
+
+      # URL do site no Netlify (links dos e-mails), com https://.
+      - key: APP_FRONTEND_URL
+        sync: false
+      - key: APP_COOKIE_SECURE
+        value: "true"
+      # Mesmo valor de BACKEND_PROXY_SECRET no Netlify (mínimo 32 caracteres).
+      - key: APP_PROXY_SECRET
+        sync: false
+
+      - key: MAIL_HOST
+        sync: false
+      # O plano gratuito do Render bloqueia as portas SMTP padrão (25/465/587).
+      # O Resend aceita STARTTLS também na 2587.
+      - key: MAIL_PORT
+        value: "2587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_STARTTLS_REQUIRED
+        value: "true"
+
+      - key: APP_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: APP_CREDENTIALS_KEY
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false

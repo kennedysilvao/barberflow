@@ -1,6 +1,8 @@
-# Deploy do frontend (Next.js) no Netlify.
+# Deploy do frontend (Next.js) no Netlify. Guia: docs/deployment-free.md.
 # O Netlify detecta o Next.js e aplica o adaptador oficial automaticamente.
-# Variável obrigatória no painel do Netlify: BACKEND_URL (URL HTTPS pública do backend).
+# Variáveis no painel do Netlify:
+#   BACKEND_URL           URL HTTPS do backend no Render
+#   BACKEND_PROXY_SECRET  mesmo valor de APP_PROXY_SECRET no Render
 [build]
   base = "frontend"
   command = "npm run build"

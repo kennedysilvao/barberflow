@@ -10,6 +10,7 @@
 | 5. Dashboard | ✅ Concluída | 2026-12-12 |
 | 6. Administração SaaS | ✅ Concluída | 2026-12-12 |
 | 7. Qualidade e lançamento | ✅ Concluída | 2026-12-12 |
+| Ambiente de testes gratuito (Netlify + Render + Supabase) | 🟡 Código pronto; falta criar as contas e publicar | 2026-12-13 |
 
 ## Fase 1 — Fundação (2026-12-12)
 
@@ -257,6 +258,27 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 - Domínio, DNS e servidor.
 - Revisão jurídica e preenchimento dos textos de privacidade e termos.
 - Antes de escalar o backend para mais de uma instância: Bucket4j distribuído.
+
+## Ambiente de testes gratuito — Netlify + Render + Supabase (2026-12-13)
+
+**Entregue**
+- `netlify.toml` (frontend), `render.yaml` (backend no plano Free, Dockerfile existente), `infrastructure/supabase/setup.sql` e `verify.sql`, guia em `docs/deployment-free.md`.
+- `TrustedProxyFilter`: com `APP_PROXY_SECRET`, o backend só atende o proxy do Next.js (404 para as demais chamadas, exceto `/actuator/health`) e recebe o IP real do cliente em `X-BF-Client-IP`. O proxy preenche esse header com `x-nf-client-connection-ip` do Netlify e descarta os mesmos headers vindos do navegador. Sem o segredo, nada muda.
+- Flyway V8: em Postgres gerenciado, remove o acesso de `anon`/`authenticated` (Data API do Supabase) a todas as tabelas, agora e no futuro. No Postgres próprio, não faz nada.
+- Porta por `PORT` e tamanho do pool por `DB_POOL_SIZE`.
+
+**Testes:** 212 testes no backend, todos passando (6 novos do filtro). Frontend: typecheck, lint e build sem erros. Validado localmente:
+- migrations V1 a V8 num Postgres 17 que simula o Supabase (papéis `anon`/`authenticated` com os privilégios padrão de lá): de 210 privilégios para 0; RLS valendo para `barberflow_app`;
+- proxy com segredo: chamada direta 404, pelo Next.js 200; 31 logins errados do IP A dão 429 e o IP B segue livre; headers forjados pelo navegador são descartados;
+- imagem Docker com 512 MB, perfil `prod`, porta 10000 e as opções de JVM do `render.yaml`: inicia em cerca de 8 s, health UP, 394 MB depois de 200 requisições, desligamento gracioso.
+
+**Problemas encontrados e resolvidos**
+- O health check incluía o SMTP: falha no e-mail derrubaria o backend no Render → `MANAGEMENT_HEALTH_MAIL_ENABLED=false` no `render.yaml`.
+- Netlify e Render não compartilham rede interna: sem o filtro, os limites por IP valeriam para todos os usuários juntos (ex.: 10 agendamentos online por hora no total).
+
+**Pendências**
+- Criar as contas e publicar seguindo `docs/deployment-free.md`; validar ponta a ponta na internet.
+- Não verificado na prática: adaptador do Netlify com Next.js 16.5 e `cacheComponents`; presença de `x-nf-client-connection-ip` nas funções do Netlify; bloqueio SMTP do Render (porta 2587 do Resend).
 
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).

@@ -2,6 +2,8 @@
 
 Caminho pronto: um servidor Linux com Docker, usando `infrastructure/production/`. Em outro provedor (ex.: banco gerenciado, contêineres gerenciados), mantenha os mesmos requisitos.
 
+Ambiente de testes sem custo (Netlify + Render + Supabase): [deployment-free.md](deployment-free.md).
+
 ## Componentes
 
 | Serviço | Papel | Exposto |

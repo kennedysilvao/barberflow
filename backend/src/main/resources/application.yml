@@ -14,7 +14,8 @@ spring:
     username: ${DB_APP_USER:${POSTGRES_APP_USER:barberflow_app}}
     password: ${DB_APP_PASSWORD:${POSTGRES_APP_PASSWORD:}}
     hikari:
-      maximum-pool-size: 10
+      # No Supabase (Session Pooler do plano gratuito) use DB_POOL_SIZE=5.
+      maximum-pool-size: ${DB_POOL_SIZE:10}
 
   # Usuário DONO do schema: usado somente pelo Flyway para aplicar migrations.
   flyway:
@@ -59,6 +60,8 @@ spring:
       mail.smtp.writetimeout: 10000
 
 server:
+  # Render e similares informam a porta em PORT.
+  port: ${PORT:8080}
   # Termina as requisições em andamento antes de desligar (deploy sem erros).
   shutdown: graceful
   # Confia em X-Forwarded-* vindos de proxies internos (Next.js, load balancer).
@@ -106,6 +109,9 @@ app:
     credentials-key: ${APP_CREDENTIALS_KEY:}
     # Rotação: chave anterior, só durante a troca (os tokens são recifrados na inicialização).
     credentials-key-previous: ${APP_CREDENTIALS_KEY_PREVIOUS:}
+    # Backend separado do frontend (Netlify → Render): segredo compartilhado com o proxy
+    # do Next.js. Vazio = desligado (servidor único atrás do Caddy). Ver TrustedProxyFilter.
+    proxy-secret: ${APP_PROXY_SECRET:}
     # Limite geral da API autenticada, por usuário.
     api-rate-limit:
       requests-per-user: 600

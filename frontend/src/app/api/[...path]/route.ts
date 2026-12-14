@@ -12,6 +12,16 @@ import type { NextRequest } from "next/server";
  */
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8080";
 
+/**
+ * Backend em outra hospedagem (ex.: Netlify → Render): o segredo prova ao backend que a
+ * chamada veio deste proxy, e o IP do cliente segue em header próprio, preenchido com o
+ * IP que o Netlify garante (x-nf-client-connection-ip, não falsificável pelo cliente).
+ * Sem o segredo (servidor único atrás do Caddy) nada muda. Ver TrustedProxyFilter no backend.
+ */
+const PROXY_SECRET = process.env.BACKEND_PROXY_SECRET;
+const PROXY_SECRET_HEADER = "x-bf-proxy-secret";
+const CLIENT_IP_HEADER = "x-bf-client-ip";
+
 const HOP_BY_HOP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "proxy-connection", "te", "trailer", "host", "content-length"];
 
 async function forward(request: NextRequest): Promise<Response> {
@@ -19,6 +29,14 @@ async function forward(request: NextRequest): Promise<Response> {
 
   const headers = new Headers(request.headers);
   HOP_BY_HOP.forEach((h) => headers.delete(h));
+  // Nunca repassar estes headers vindos do navegador.
+  headers.delete(PROXY_SECRET_HEADER);
+  headers.delete(CLIENT_IP_HEADER);
+  if (PROXY_SECRET) {
+    headers.set(PROXY_SECRET_HEADER, PROXY_SECRET);
+    const clientIp = request.headers.get("x-nf-client-connection-ip");
+    if (clientIp) headers.set(CLIENT_IP_HEADER, clientIp);
+  }
   headers.set("x-forwarded-host", request.headers.get("host") ?? "");
   // Atrás do proxy de borda (HTTPS), o Next.js recebe HTTP: mantém o protocolo informado por ele.
   if (!headers.has("x-forwarded-proto")) {
