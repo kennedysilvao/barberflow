@@ -38,7 +38,7 @@ openssl rand -hex 32
 
 ## 1. Supabase
 
-1. Em [supabase.com](https://supabase.com), crie um projeto no plano Free. Em **Region**, escolha **East US (North Virginia)**, a mesma região do Render. Cada requisição faz várias consultas, e um banco em São Paulo com o backend nos EUA ficaria lento. Guarde a senha do banco: é a senha do usuário `postgres`.
+1. Em [supabase.com](https://supabase.com), crie um projeto no plano Free. Em **Region**, escolha uma região dos EUA e use a mesma no `region` do `render.yaml` (este projeto usa **West US (Oregon)** = `oregon`). Cada requisição faz várias consultas, e um banco em São Paulo com o backend nos EUA ficaria lento. Guarde a senha do banco: é a senha do usuário `postgres`.
 2. **Desligue a Data API:** nas configurações do projeto, abra *Data API* e desative a opção que habilita a API (o nome do menu muda entre versões do painel). O BarberFlow não usa a API REST do Supabase. A migration V8 também remove o acesso dos papéis `anon` e `authenticated` às tabelas, como segunda proteção.
 3. **Crie o usuário da aplicação:** no *SQL Editor*, cole [`infrastructure/supabase/setup.sql`](../infrastructure/supabase/setup.sql), troque a senha de exemplo por uma senha forte e execute. Depois, apague a senha do editor.
 4. **Pegue a conexão:** clique em *Connect* no topo do painel e copie os dados do **Session pooler**. Ele funciona com IPv4 (a conexão direta do plano gratuito é só IPv6) e aceita JDBC normalmente. Não use o *Transaction pooler*. Você vai precisar de:

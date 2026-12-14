@@ -23,7 +23,9 @@ spring:
     user: ${DB_OWNER_USER:${POSTGRES_USER:barberflow_owner}}
     password: ${DB_OWNER_PASSWORD:${POSTGRES_PASSWORD:}}
     placeholders:
-      app_role: ${spring.datasource.username}
+      # Nome do papel no banco. Difere do login no Supabase (pooler): login
+      # barberflow_app.<ref>, papel barberflow_app -> defina DB_APP_ROLE.
+      app_role: ${DB_APP_ROLE:${spring.datasource.username}}
 
   jpa:
     open-in-view: false

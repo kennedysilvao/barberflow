@@ -274,10 +274,14 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 
 **Problemas encontrados e resolvidos**
 - O health check incluía o SMTP: falha no e-mail derrubaria o backend no Render → `MANAGEMENT_HEALTH_MAIL_ENABLED=false` no `render.yaml`.
+- No Supabase, o login pelo pooler é `barberflow_app.<ref>`, mas o papel é `barberflow_app`: os `GRANT` das migrations quebravam (V1 revertida pelo Flyway) → placeholder `app_role` vem de `DB_APP_ROLE`.
+- `ALTER ROLE ... NOSUPERUSER` exige superusuário no Postgres 16+ (o `postgres` do Supabase não é): para trocar a senha, altere só a senha.
 - Netlify e Render não compartilham rede interna: sem o filtro, os limites por IP valeriam para todos os usuários juntos (ex.: 10 agendamentos online por hora no total).
 
+**Supabase configurado (2026-12-13):** projeto em us-west-2 com Postgres 17.12; `barberflow_app` criado; migrations V1 a V8 aplicadas; `verify.sql` com todas as verificações OK; login do runtime pelo Session Pooler conferido, com RLS ativo.
+
 **Pendências**
-- Criar as contas e publicar seguindo `docs/deployment-free.md`; validar ponta a ponta na internet.
+- Publicar o backend no Render e o frontend no Netlify seguindo `docs/deployment-free.md`; validar ponta a ponta na internet.
 - Não verificado na prática: adaptador do Netlify com Next.js 16.5 e `cacheComponents`; presença de `x-nf-client-connection-ip` nas funções do Netlify; bloqueio SMTP do Render (porta 2587 do Resend).
 
 ## Decisões registradas

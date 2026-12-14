@@ -5,8 +5,8 @@ services:
     name: barberflow-backend
     runtime: docker
     plan: free
-    # Mesma região do Supabase (East US / North Virginia): cada requisição faz várias consultas.
-    region: virginia
+    # Mesma região do Supabase (us-west-2 / Oregon): cada requisição faz várias consultas.
+    region: oregon
     branch: main
     dockerContext: ./backend
     dockerfilePath: ./infrastructure/docker/backend.Dockerfile
@@ -33,6 +33,9 @@ services:
         sync: false
       - key: DB_APP_PASSWORD
         sync: false
+      # Nome do papel (sem o sufixo do pooler), usado nos GRANTs das migrations.
+      - key: DB_APP_ROLE
+        value: barberflow_app
       # postgres.<ref-do-projeto>: dono do schema, usado só pelo Flyway.
       - key: DB_OWNER_USER
         sync: false

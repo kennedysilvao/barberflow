@@ -38,6 +38,7 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `APP_CREDENTIALS_KEY_PREVIOUS` | vazio | Só durante a rotação: chave **antiga**. Na inicialização, os tokens são recifrados com `APP_CREDENTIALS_KEY`; depois esvazie |
 | `APP_RETENTION_ENABLED` | `true` | Limpeza diária dos dados vencidos (prazos em `app.privacy` e em [security.md](security.md)) |
 | `PORT` | `8080` | Porta HTTP. Render e similares definem automaticamente |
+| `DB_APP_ROLE` | valor de `DB_APP_USER` | Nome do papel de runtime nos `GRANT` das migrations. No Supabase o login tem sufixo (`barberflow_app.<ref>`) e o papel não: use `barberflow_app` |
 | `DB_POOL_SIZE` | `10` | Conexões no pool. No Session Pooler do Supabase gratuito, use `5` |
 | `APP_PROXY_SECRET` | vazio | Só com backend separado do frontend ([deployment-free.md](deployment-free.md)): segredo compartilhado com o proxy do Next.js (mínimo 32 caracteres). Com ele, o backend só atende chamadas do proxy (resposta 404 para as demais, exceto `/actuator/health`) e lê o IP do cliente do header `X-BF-Client-IP`. Vazio = desligado |
 
