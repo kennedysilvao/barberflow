@@ -10,3 +10,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Adaptador oficial do Next.js (servidor, rotas /api e proxy.ts como funções).
+# Declarado explicitamente: sem ele o Netlify publicou só os arquivos estáticos
+# e respondia 404 em todas as páginas. O Netlify instala o pacote no build.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
