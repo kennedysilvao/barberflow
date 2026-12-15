@@ -81,7 +81,7 @@ Os perfis do MVP são fixos. Manter a matriz no código a deixa versionada, revi
 
 ### Decisão: equipe entra por convite
 
-O proprietário não define a senha de outra pessoa. Ele envia um convite por e-mail (token de 256 bits, uso único, válido por 7 dias, só o hash é guardado) e o convidado cria a própria senha e aceita os termos. Um e-mail que já tem conta no BarberFlow não pode ser convidado enquanto não existir troca de barbearia ativa na interface (o modelo de dados já permite várias barbearias por usuário).
+O proprietário não define a senha de outra pessoa. Ele envia um convite por e-mail (token de 256 bits, uso único, válido por 7 dias, só o hash é guardado) e o convidado cria a própria senha e aceita os termos. Um e-mail que já tem conta no BarblyDigital não pode ser convidado enquanto não existir troca de barbearia ativa na interface (o modelo de dados já permite várias barbearias por usuário).
 
 ### Decisão: permissões configuráveis
 

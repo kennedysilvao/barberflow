@@ -1,4 +1,4 @@
-# Proxy de borda do BarberFlow (HTTPS automático com Let's Encrypt).
+# Proxy de borda do BarblyDigital (HTTPS automático com Let's Encrypt).
 {
 	email {$ACME_EMAIL}
 }

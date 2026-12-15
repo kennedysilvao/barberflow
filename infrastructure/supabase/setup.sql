@@ -1,5 +1,5 @@
 -- =============================================================================
--- BarberFlow — preparação do banco no Supabase (rodar UMA vez, no SQL Editor,
+-- BarblyDigital — preparação do banco no Supabase (rodar UMA vez, no SQL Editor,
 -- ANTES do primeiro deploy do backend). Guia: docs/deployment-free.md.
 --
 -- Cria o usuário de runtime da aplicação. Ele não é dono das tabelas e não tem

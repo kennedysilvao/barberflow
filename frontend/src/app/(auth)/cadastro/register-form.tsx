@@ -99,7 +99,7 @@ export function RegisterForm() {
           <input type="checkbox" className="mt-0.5 size-4 accent-[var(--primary)]" {...register("acceptTerms")} />
           <span className="text-muted-foreground">
             Li e aceito os <Link href="/termos" target="_blank" className="underline underline-offset-4">termos de uso</Link> e a{" "}
-            <Link href="/privacidade" target="_blank" className="underline underline-offset-4">política de privacidade</Link> do BarberFlow.
+            <Link href="/privacidade" target="_blank" className="underline underline-offset-4">política de privacidade</Link> do BarblyDigital.
           </span>
         </label>
         {formState.errors.acceptTerms && (

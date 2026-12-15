@@ -30,7 +30,7 @@ Ambiente de testes sem custo (Netlify + Render + Supabase): [deployment-free.md]
    1. Em *Domains*, adicione o domínio do remetente (de preferência um subdomínio, como `mail.seudominio.com.br`) e crie no DNS os registros que o Resend mostrar (DKIM e SPF/MX). Aguarde o status *Verified*.
    2. Crie o registro DMARC: `_dmarc.seudominio.com.br`, tipo TXT, valor `v=DMARC1; p=none;`.
    3. Em *API Keys*, crie uma chave com permissão *Sending access*, restrita a esse domínio.
-   4. No `.env.production`: `MAIL_HOST=smtp.resend.com`, `MAIL_PORT=587`, `MAIL_USERNAME=resend`, `MAIL_PASSWORD=<chave re_...>`, `MAIL_STARTTLS_REQUIRED=true`, `MAIL_FROM=BarberFlow <nao-responda@mail.seudominio.com.br>`.
+   4. No `.env.production`: `MAIL_HOST=smtp.resend.com`, `MAIL_PORT=587`, `MAIL_USERNAME=resend`, `MAIL_PASSWORD=<chave re_...>`, `MAIL_STARTTLS_REQUIRED=true`, `MAIL_FROM=BarblyDigital <nao-responda@mail.seudominio.com.br>`.
    5. Teste pela tela *Esqueci minha senha* e confira a entrega em *Emails*, no painel do Resend.
 4. **Subir:**
 

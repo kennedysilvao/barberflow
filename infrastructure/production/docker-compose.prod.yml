@@ -1,4 +1,4 @@
-# BarberFlow — produção em um servidor (Docker Compose).
+# BarblyDigital — produção em um servidor (Docker Compose).
 #
 #   cp infrastructure/production/.env.production.example infrastructure/production/.env.production
 #   # preencha os valores (nunca versione o .env.production)

@@ -23,7 +23,7 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `APP_COOKIE_SECURE` | `true` | Cookie de sessão só por HTTPS. Use `false` apenas em desenvolvimento via http |
 | `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | Servidor SMTP |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | vazio | Autenticação SMTP |
-| `MAIL_FROM` | `BarberFlow <nao-responda@barberflow.local>` | Remetente |
+| `MAIL_FROM` | `BarblyDigital <nao-responda@barberflow.local>` | Remetente |
 | `MAIL_STARTTLS_REQUIRED` | `false` (`true` no compose de produção) | Recusa enviar sem STARTTLS. O STARTTLS é sempre usado quando o servidor oferece |
 | `DOCKER_MAIL_HOST` / `DOCKER_MAIL_PORT` | vazio (Mailpit) | Só na stack local em containers: servidor SMTP real no lugar do Mailpit |
 | `APP_NOTIFICATION_JOBS_ENABLED` | `true` | Liga os processos de envio e lembretes |

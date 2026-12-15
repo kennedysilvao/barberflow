@@ -18,7 +18,7 @@ export function PlanCard() {
           <CardDescription>
             {data?.currentPeriodEnd ? `Pago até ${formatDate(data.currentPeriodEnd)}. ` : ""}
             {data?.trialEndsAt ? `Teste até ${formatDate(data.trialEndsAt)}. ` : ""}
-            Para mudar de plano, fale com o suporte do BarberFlow.
+            Para mudar de plano, fale com o suporte do BarblyDigital.
           </CardDescription>
         </div>
         {data && <SubscriptionBadge status={data.status} />}

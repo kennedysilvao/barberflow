@@ -1,6 +1,6 @@
 # Ambiente de testes gratuito (Netlify + Render + Supabase)
 
-Versão do BarberFlow na internet **sem nenhum custo**, para testes e validação. Nenhum dos serviços pede cartão de crédito nos planos usados aqui. Para produção, use o caminho de [deployment.md](deployment.md).
+Versão do BarblyDigital na internet **sem nenhum custo**, para testes e validação. Nenhum dos serviços pede cartão de crédito nos planos usados aqui. Para produção, use o caminho de [deployment.md](deployment.md).
 
 ```
 Navegador ──HTTPS──▶ Netlify (Next.js) ──HTTPS + segredo──▶ Render (Spring Boot) ──SSL──▶ Supabase (PostgreSQL)
@@ -13,7 +13,7 @@ Navegador ──HTTPS──▶ Netlify (Next.js) ──HTTPS + segredo──▶ 
 
 ## Limites dos planos gratuitos
 
-| Serviço | Limite | Efeito no BarberFlow |
+| Serviço | Limite | Efeito no BarblyDigital |
 |---|---|---|
 | Render Free | Dorme após 15 min sem requisições; leva cerca de 1 min para acordar. 512 MB de RAM, 750 h/mês | O primeiro acesso depois de um tempo parado pode falhar ou demorar: recarregue a página. Enquanto dorme, lembretes e e-mails aos clientes ficam parados (saem quando ele acordar, se o horário ainda não passou) |
 | Render Free | Portas SMTP padrão (25/465/587) bloqueadas | Use a porta 2587 do Resend (já configurada no `render.yaml`) |
@@ -39,7 +39,7 @@ openssl rand -hex 32
 ## 1. Supabase
 
 1. Em [supabase.com](https://supabase.com), crie um projeto no plano Free. Em **Region**, escolha uma região dos EUA e use a mesma no `region` do `render.yaml` (este projeto usa **East US (North Virginia)** = `virginia`). Cada requisição faz várias consultas, e um banco em São Paulo com o backend nos EUA ficaria lento. Guarde a senha do banco: é a senha do usuário `postgres`.
-2. **Desligue a Data API:** nas configurações do projeto, abra *Data API* e desative a opção que habilita a API (o nome do menu muda entre versões do painel). O BarberFlow não usa a API REST do Supabase. A migration V8 também remove o acesso dos papéis `anon` e `authenticated` às tabelas, como segunda proteção.
+2. **Desligue a Data API:** nas configurações do projeto, abra *Data API* e desative a opção que habilita a API (o nome do menu muda entre versões do painel). O BarblyDigital não usa a API REST do Supabase. A migration V8 também remove o acesso dos papéis `anon` e `authenticated` às tabelas, como segunda proteção.
 3. **Crie o usuário da aplicação:** no *SQL Editor*, cole [`infrastructure/supabase/setup.sql`](../infrastructure/supabase/setup.sql), troque a senha de exemplo por uma senha forte e execute. Depois, apague a senha do editor.
 4. **Pegue a conexão:** clique em *Connect* no topo do painel e copie os dados do pooler (Supavisor). Ele funciona com IPv4 (a conexão direta do plano gratuito é só IPv6). Use a porta **6543** (*Transaction pooler*). A partir do Render, o pooler às vezes corta a conexão logo no SSL (`08001`/`08006`, `Broken pipe`), nas duas portas. Por isso o Flyway tenta conectar de novo até 10 vezes, a cada 10 s (`DB_CONNECT_RETRIES`), antes de desistir. O backend é compatível com o modo transação: o contexto da barbearia para o RLS usa `set_config(..., true)` (vale só na transação) e o Flyway usa trava de transação. Você vai precisar de:
    - host, por exemplo `aws-2-us-east-1.pooler.supabase.com` (o prefixo `aws-0`, `aws-1`... varia por projeto), e porta `6543`;
@@ -60,7 +60,7 @@ openssl rand -hex 32
 | `APP_FRONTEND_URL` | por enquanto `https://exemplo.netlify.app`; ajuste no passo 4 |
 | `APP_PROXY_SECRET` | o segredo gerado acima |
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` | `smtp.resend.com` / `resend` / chave de API do Resend (use uma chave só para este ambiente) |
-| `MAIL_FROM` | `BarberFlow <onboarding@resend.dev>` enquanto o domínio não estiver verificado. **Atenção:** com esse remetente de teste, o Resend só entrega para o e-mail dono da conta. Os avisos de agendamento aos clientes (confirmação, lembretes etc.) só chegam a outros endereços depois de verificar um domínio no Resend e usar um remetente desse domínio; até lá, eles aparecem como falha no histórico de **Notificações** |
+| `MAIL_FROM` | `BarblyDigital <onboarding@resend.dev>` enquanto o domínio não estiver verificado. **Atenção:** com esse remetente de teste, o Resend só entrega para o e-mail dono da conta. Os avisos de agendamento aos clientes (confirmação, lembretes etc.) só chegam a outros endereços depois de verificar um domínio no Resend e usar um remetente desse domínio; até lá, eles aparecem como falha no histórico de **Notificações** |
 | `APP_BOOTSTRAP_ADMIN_EMAIL` | seu e-mail (vira o primeiro SUPER_ADMIN) |
 
 3. Aguarde o deploy. Na primeira inicialização, o Flyway aplica no Supabase as migrations que faltam (até a V10). O log deve mostrar `Successfully applied N migrations` (ou `Schema "public" is up to date`) e `Started BarberflowApplication`. Anote a URL do serviço, por exemplo `https://barberflow-backend.onrender.com`.

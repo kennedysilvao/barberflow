@@ -53,6 +53,6 @@ public class SubscriptionService {
 
     private static ApiException limitReached(String message) {
         return ApiException.unprocessable("PLAN_LIMIT_REACHED",
-                message + " Fale com o suporte do BarberFlow para mudar de plano.");
+                message + " Fale com o suporte do BarblyDigital para mudar de plano.");
     }
 }

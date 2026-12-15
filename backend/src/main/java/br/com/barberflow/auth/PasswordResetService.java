@@ -76,11 +76,11 @@ public class PasswordResetService {
             return new ResetMail(user.getEmail(), user.getFullName(), rawToken);
         }));
         mail.ifPresent(m -> emailSender.send(new EmailSender.EmailMessage(m.email(),
-                "BarberFlow — redefinição de senha",
+                "BarblyDigital — redefinição de senha",
                 """
                 Olá, %s.
 
-                Recebemos um pedido para redefinir a senha da sua conta no BarberFlow.
+                Recebemos um pedido para redefinir a senha da sua conta no BarblyDigital.
                 Para criar uma nova senha, acesse o link abaixo (válido por %d minutos):
 
                 %s/redefinir-senha?token=%s
@@ -94,14 +94,14 @@ public class PasswordResetService {
      * definir a senha (mesmo fluxo da redefinição, com validade maior).
      */
     public void sendWelcome(UUID userId, String barbershopName) {
-        sendAccessLink(userId, "BarberFlow — sua barbearia foi cadastrada",
-                "A barbearia " + barbershopName + " foi cadastrada no BarberFlow e você é o(a) proprietário(a) da conta.");
+        sendAccessLink(userId, "BarblyDigital — sua barbearia foi cadastrada",
+                "A barbearia " + barbershopName + " foi cadastrada no BarblyDigital e você é o(a) proprietário(a) da conta.");
     }
 
     /** Primeiro acesso do administrador da plataforma criado na inicialização. */
     public void sendPlatformAdminAccess(UUID userId) {
-        sendAccessLink(userId, "BarberFlow — acesso de administrador da plataforma",
-                "Uma conta de administrador da plataforma BarberFlow foi criada para este e-mail.");
+        sendAccessLink(userId, "BarblyDigital — acesso de administrador da plataforma",
+                "Uma conta de administrador da plataforma BarblyDigital foi criada para este e-mail.");
     }
 
     private void sendAccessLink(UUID userId, String subject, String intro) {

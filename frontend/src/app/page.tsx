@@ -23,7 +23,7 @@ export default function LandingPage() {
               <Link href="/login">Entrar</Link>
             </Button>
             <Button asChild>
-              <Link href="/cadastro">Cadastrar barbearia</Link>
+              <Link href="/cadastro" aria-label="Cadastrar barbearia">Cadastrar<span className="hidden sm:inline"> barbearia</span></Link>
             </Button>
           </nav>
         </div>
@@ -37,7 +37,7 @@ export default function LandingPage() {
               Agenda cheia, cadeira ocupada e cliente sempre avisado.
             </h1>
             <p className="mt-6 max-w-2xl text-lg text-sidebar-foreground/75">
-              O BarberFlow organiza horários, barbeiros, clientes e agendamentos online da sua barbearia em um só lugar.
+              O BarblyDigital organiza horários, barbeiros, clientes e agendamentos online da sua barbearia em um só lugar.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-11 bg-gold px-5 text-gold-foreground hover:bg-gold/90">
@@ -64,7 +64,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted-foreground sm:px-6">© BarberFlow</div>
+        <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted-foreground sm:px-6">© BarblyDigital</div>
       </footer>
     </div>
   );

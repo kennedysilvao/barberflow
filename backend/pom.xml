@@ -13,7 +13,7 @@
 	<artifactId>barberflow-backend</artifactId>
 	<version>0.1.0-SNAPSHOT</version>
 	<name>barberflow-backend</name>
-	<description>BarberFlow — plataforma SaaS multiempresa para gestão de barbearias</description>
+	<description>BarblyDigital — plataforma SaaS multiempresa para gestão de barbearias</description>
 
 	<properties>
 		<java.version>25</java.version>

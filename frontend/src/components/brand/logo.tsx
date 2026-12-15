@@ -13,7 +13,7 @@ export function Logo({ className, inverted = false }: { className?: string; inve
         <Scissors className="size-4" aria-hidden />
       </span>
       <span className="text-lg">
-        Barber<span className="text-gold">Flow</span>
+        Barbly<span className="text-gold">Digital</span>
       </span>
     </span>
   );

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup do banco do BarberFlow (formato custom do pg_dump, comprimido).
+# Backup do banco do BarblyDigital (formato custom do pg_dump, comprimido).
 #
 #   infrastructure/scripts/backup.sh [diretório] [dias-de-retenção]
 #

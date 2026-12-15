@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP do BarberFlow.
+ * Cliente HTTP do BarblyDigital.
  *
  * - A sessão vive em um cookie HttpOnly (BF_SESSION) que o JavaScript não lê.
  * - Requisições que alteram estado enviam o token CSRF (cookie XSRF-TOKEN →

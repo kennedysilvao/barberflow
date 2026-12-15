@@ -1,4 +1,4 @@
-# BarberFlow — ambiente local
+# BarblyDigital — ambiente local
 #
 #   docker compose up -d                 -> apenas infraestrutura (Postgres + Mailpit)
 #   docker compose --profile app up -d   -> infraestrutura + backend + frontend

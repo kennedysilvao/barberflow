@@ -10,7 +10,7 @@ export default function TermsPage() {
       <section>
         <h2>1. O serviço</h2>
         <p>
-          O BarberFlow, operado por [razão social], CNPJ [número], oferece às barbearias um sistema online de agenda,
+          O BarblyDigital, operado por [razão social], CNPJ [número], oferece às barbearias um sistema online de agenda,
           cadastro de clientes, equipe, serviços, indicadores e envio de avisos de agendamento por e-mail.
         </p>
       </section>
@@ -19,7 +19,7 @@ export default function TermsPage() {
         <ul>
           <li>A barbearia é responsável pelas pessoas que convida e pelos perfis de acesso que atribui.</li>
           <li>Cada pessoa usa o próprio login. Senhas não devem ser compartilhadas.</li>
-          <li>O BarberFlow pode bloquear contas em caso de uso indevido, risco à segurança ou falta de pagamento, conforme o plano contratado.</li>
+          <li>O BarblyDigital pode bloquear contas em caso de uso indevido, risco à segurança ou falta de pagamento, conforme o plano contratado.</li>
         </ul>
       </section>
       <section>

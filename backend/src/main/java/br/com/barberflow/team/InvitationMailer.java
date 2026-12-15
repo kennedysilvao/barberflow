@@ -27,11 +27,11 @@ class InvitationMailer {
     void send(InvitationMail m) {
         String role = m.role() == TenantRole.MANAGER ? "gerente" : "barbeiro(a)";
         sender.send(new EmailSender.EmailMessage(m.to(),
-                "Convite para a equipe da " + m.tenantName() + " no BarberFlow",
+                "Convite para a equipe da " + m.tenantName() + " no BarblyDigital",
                 """
                 Olá, %s.
 
-                %s convidou você para acessar o painel da %s no BarberFlow como %s.
+                %s convidou você para acessar o painel da %s no BarblyDigital como %s.
                 Para aceitar e criar sua senha, acesse o link abaixo (válido por %d dias):
 
                 %s/convite?token=%s

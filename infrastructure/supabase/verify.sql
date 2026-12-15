@@ -1,5 +1,5 @@
 -- =============================================================================
--- BarberFlow — conferência do banco no Supabase (rodar no SQL Editor DEPOIS do
+-- BarblyDigital — conferência do banco no Supabase (rodar no SQL Editor DEPOIS do
 -- primeiro deploy do backend, quando o Flyway já aplicou as migrations).
 -- Todas as linhas devem mostrar ok = true.
 -- =============================================================================

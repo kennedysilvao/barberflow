@@ -1,4 +1,4 @@
-# BarberFlow — instruções para agentes
+# BarblyDigital — instruções para agentes
 
 SaaS multiempresa de gestão de barbearias. Leia `PROGRESS.md` (fase atual) e `docs/architecture.md` antes de mudar algo.
 

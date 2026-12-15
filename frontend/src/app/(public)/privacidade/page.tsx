@@ -9,12 +9,12 @@ export default function PrivacyPage() {
       <section>
         <h2>1. Quem somos e papéis no tratamento</h2>
         <p>
-          O BarberFlow é um sistema de gestão e agendamento para barbearias, operado por [razão social], CNPJ [número],
-          com sede em [endereço] (&quot;BarberFlow&quot;).
+          O BarblyDigital é um sistema de gestão e agendamento para barbearias, operado por [razão social], CNPJ [número],
+          com sede em [endereço] (&quot;BarblyDigital&quot;).
         </p>
         <ul>
-          <li>Para os dados de <strong>clientes de uma barbearia</strong>, a barbearia é a controladora e o BarberFlow atua como operador, tratando os dados conforme as instruções dela.</li>
-          <li>Para os dados de <strong>usuários das barbearias</strong> (proprietários, gerentes e barbeiros), o BarberFlow é o controlador.</li>
+          <li>Para os dados de <strong>clientes de uma barbearia</strong>, a barbearia é a controladora e o BarblyDigital atua como operador, tratando os dados conforme as instruções dela.</li>
+          <li>Para os dados de <strong>usuários das barbearias</strong> (proprietários, gerentes e barbeiros), o BarblyDigital é o controlador.</li>
         </ul>
       </section>
       <section>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       <section>
         <h2>5. Por quanto tempo guardamos</h2>
         <ul>
-          <li>Cadastro e histórico de clientes: enquanto a barbearia usar o BarberFlow ou até a exclusão a pedido do titular.</li>
+          <li>Cadastro e histórico de clientes: enquanto a barbearia usar o BarblyDigital ou até a exclusão a pedido do titular.</li>
           <li>Fila de envios já processados: 90 dias. Links de senha e convites vencidos: 30 dias.</li>
           <li>Registros de auditoria e de pedidos de exclusão: 5 anos.</li>
         </ul>

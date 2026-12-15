@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "BarberFlow — gestão para barbearias",
-    template: "%s · BarberFlow",
+    default: "BarblyDigital — gestão para barbearias",
+    template: "%s · BarblyDigital",
   },
   description: "Agenda, clientes, barbeiros e agendamento online para a sua barbearia.",
 };

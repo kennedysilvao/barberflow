@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <aside className="relative hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:flex">
-        <Link href="/" aria-label="BarberFlow — início">
+        <Link href="/" aria-label="BarblyDigital — início">
           <Logo inverted />
         </Link>
         <div className="max-w-md space-y-6">
@@ -28,10 +28,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </ul>
         </div>
-        <p className="text-sm text-sidebar-foreground/50">© BarberFlow</p>
+        <p className="text-sm text-sidebar-foreground/50">© BarblyDigital</p>
       </aside>
       <main className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <Link href="/" className="mb-8 lg:hidden" aria-label="BarberFlow — início">
+        <Link href="/" className="mb-8 lg:hidden" aria-label="BarblyDigital — início">
           <Logo />
         </Link>
         <div className="w-full max-w-sm">{children}</div>

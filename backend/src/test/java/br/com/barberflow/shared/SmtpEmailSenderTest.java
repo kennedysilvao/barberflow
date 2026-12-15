@@ -65,6 +65,6 @@ class SmtpEmailSenderTest {
                 throw failure;
             }
         };
-        return new SmtpEmailSender(mail, "BarberFlow <nao-responda@teste.com>");
+        return new SmtpEmailSender(mail, "BarblyDigital <nao-responda@teste.com>");
     }
 }

@@ -1,4 +1,4 @@
-# BarberFlow
+# BarblyDigital
 
 Plataforma SaaS multiempresa para gestão de barbearias: agenda por barbeiro, clientes, serviços, agendamento online e notificações por e-mail (confirmação, remarcação, cancelamento e lembretes).
 

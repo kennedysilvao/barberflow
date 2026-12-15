@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Regras: o proprietário não é alterado por aqui (sempre resta um OWNER ativo);
  * convites concedem apenas MANAGER ou BARBER; um e-mail que já tem conta no
- * BarberFlow não pode ser convidado enquanto o vínculo de uma conta a várias
+ * BarblyDigital não pode ser convidado enquanto o vínculo de uma conta a várias
  * barbearias não estiver disponível.
  */
 @Service
@@ -119,7 +119,7 @@ public class TeamService {
         Created created = tx.inTenant(TenantContext.requireTenantId(), () -> {
             if (users.existsByEmail(cmd.email())) {
                 throw ApiException.conflict("EMAIL_TAKEN",
-                        "Este e-mail já tem uma conta no BarberFlow. Use outro e-mail para o convite.");
+                        "Este e-mail já tem uma conta no BarblyDigital. Use outro e-mail para o convite.");
             }
             Instant now = clock.instant();
             invitations.findByEmailAndAcceptedAtIsNull(cmd.email()).ifPresent(existing -> {

@@ -1,4 +1,4 @@
-# Progresso do projeto BarberFlow
+# Progresso do projeto BarblyDigital
 
 | Fase | Status | Data |
 |---|---|---|
@@ -407,3 +407,4 @@ A configuração do Resend foi restaurada no fim.
 - E-mail da reserva online guardado no agendamento (`contact_email`), sem sobrescrever o cadastro de cliente já existente.
 - Avisos sobre o próprio agendamento não pedem caixa de consentimento (execução de contrato); o consentimento de WhatsApp fica só como registro.
 - WhatsApp removido (2026-12-14): os avisos são só por e-mail, o telefone do cliente serve apenas para contato (pode se repetir), e o e-mail identifica o cliente no agendamento online.
+- Marca trocada de BarberFlow para BarblyDigital (2026-12-15) em telas, e-mails, textos jurídicos e documentação. Identificadores técnicos (pacote `br.com.barberflow`, papel e banco `barberflow*`, nomes de serviços) e migrations já aplicadas não mudam.
