@@ -41,8 +41,8 @@ openssl rand -hex 32
 1. Em [supabase.com](https://supabase.com), crie um projeto no plano Free. Em **Region**, escolha uma região dos EUA e use a mesma no `region` do `render.yaml` (este projeto usa **East US (North Virginia)** = `virginia`). Cada requisição faz várias consultas, e um banco em São Paulo com o backend nos EUA ficaria lento. Guarde a senha do banco: é a senha do usuário `postgres`.
 2. **Desligue a Data API:** nas configurações do projeto, abra *Data API* e desative a opção que habilita a API (o nome do menu muda entre versões do painel). O BarberFlow não usa a API REST do Supabase. A migration V8 também remove o acesso dos papéis `anon` e `authenticated` às tabelas, como segunda proteção.
 3. **Crie o usuário da aplicação:** no *SQL Editor*, cole [`infrastructure/supabase/setup.sql`](../infrastructure/supabase/setup.sql), troque a senha de exemplo por uma senha forte e execute. Depois, apague a senha do editor.
-4. **Pegue a conexão:** clique em *Connect* no topo do painel e copie os dados do **Session pooler**. Ele funciona com IPv4 (a conexão direta do plano gratuito é só IPv6) e aceita JDBC normalmente. Não use o *Transaction pooler*. Você vai precisar de:
-   - host, por exemplo `aws-2-us-east-1.pooler.supabase.com` (o prefixo `aws-0`, `aws-1`... varia por projeto), e porta `5432`;
+4. **Pegue a conexão:** clique em *Connect* no topo do painel e copie os dados do pooler (Supavisor). Ele funciona com IPv4 (a conexão direta do plano gratuito é só IPv6). Use a porta **6543** (*Transaction pooler*): a partir do Render, o *Session pooler* (porta 5432) fecha a conexão logo após o SSL (`08001`, `Broken pipe`), embora funcione a partir de outras máquinas. O backend é compatível com o modo transação: o contexto da barbearia para o RLS usa `set_config(..., true)` (vale só na transação) e o Flyway usa trava de transação. Você vai precisar de:
+   - host, por exemplo `aws-2-us-east-1.pooler.supabase.com` (o prefixo `aws-0`, `aws-1`... varia por projeto), e porta `6543`;
    - a referência do projeto (`<ref>`), que aparece no usuário `postgres.<ref>`.
 
 ## 2. Render (backend)
@@ -52,7 +52,7 @@ openssl rand -hex 32
 
 | Variável | Valor |
 |---|---|
-| `DB_URL` | `jdbc:postgresql://<host-do-pooler>:5432/postgres?sslmode=require` |
+| `DB_URL` | `jdbc:postgresql://<host-do-pooler>:6543/postgres?sslmode=require&prepareThreshold=0` (`prepareThreshold=0` desliga os *prepared statements* do servidor, que o modo transação não garante) |
 | `DB_APP_USER` | `barberflow_app.<ref>` |
 | `DB_APP_PASSWORD` | senha definida no `setup.sql` |
 | `DB_OWNER_USER` | `postgres.<ref>` |
