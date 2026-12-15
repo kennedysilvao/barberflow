@@ -20,11 +20,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Mensagens automáticas: o que enviar, quando, e o histórico de envios. */
+/** Notificações por e-mail: o que enviar, quando, e o histórico de envios. */
 @RestController
 @RequestMapping("/api/notifications")
 @Tag(name = "Notificações")
-@PreAuthorize("hasAuthority('WHATSAPP_MANAGE')")
+@PreAuthorize("hasAuthority('NOTIFICATIONS_MANAGE')")
 public class NotificationController {
 
     private static final int MAX_PAGE_SIZE = 100;
@@ -72,8 +72,9 @@ public class NotificationController {
     }
 
     /**
-     * Item do histórico. {@code deliveryStatus} vem da Meta (ACCEPTED, SENT,
-     * DELIVERED, READ, FAILED); {@code detail} é o motivo de descarte ou o erro.
+     * Item do histórico. {@code detail} é o motivo de descarte ou o erro.
+     * {@code deliveryStatus} só existe em envios antigos pelo WhatsApp (status da Meta:
+     * ACCEPTED, SENT, DELIVERED, READ, FAILED); nos e-mails é nulo.
      */
     public record HistoryDto(UUID id, NotificationKind kind, OutboxStatus status, int attempts, String detail,
                              Instant createdAt, Instant processedAt, Instant nextAttemptAt, UUID appointmentId,

@@ -44,7 +44,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void customerBooksWithoutAccountAndConsentIsRecorded() {
+    void customerBooksWithoutAccountAndEmailIsRecorded() {
         Shop shop = openShop();
         ApiClient visitor = newClient();
         LocalDate date = futureDate();
@@ -52,7 +52,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         assertThat(times).contains("09:00", "17:30").doesNotContain("17:45");
 
         ApiClient.Response booked = visitor.post(bookingPath(shop.slug()),
-                booking(shop.serviceId(), null, date, "10:00", "Pedro Cliente", "(11) 91234-5678", true));
+                booking(shop.serviceId(), null, date, "10:00", "Pedro Cliente", "(11) 91234-5678", "Pedro@Teste.com"));
         assertThat(booked.status()).as("%s", booked.json()).isEqualTo(201);
         JsonNode body = booked.json();
         assertThat(body.path("manageToken").asString()).hasSizeGreaterThan(30);
@@ -61,14 +61,15 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         assertThat(body.path("booking").path("canCancel").asBoolean()).isTrue();
 
         Map<String, Object> customer = ownerJdbc().queryForMap(
-                "select name, whatsapp_opt_in, whatsapp_opt_in_at, whatsapp_opt_in_source from customers where tenant_id = ? and phone = ?",
+                "select name, email, whatsapp_opt_in from customers where tenant_id = ? and phone = ?",
                 shop.tenant().tenantId(), "5511912345678");
-        assertThat(customer.get("whatsapp_opt_in")).isEqualTo(true);
-        assertThat(customer.get("whatsapp_opt_in_at")).isNotNull();
-        assertThat(customer.get("whatsapp_opt_in_source")).isEqualTo("ONLINE_BOOKING");
+        assertThat(customer.get("email")).isEqualTo("pedro@teste.com");
+        assertThat(customer.get("whatsapp_opt_in")).isEqualTo(false);
         Map<String, Object> appointment = ownerJdbc().queryForMap(
-                "select source, created_by, manage_token_hash from appointments where tenant_id = ?", shop.tenant().tenantId());
+                "select source, created_by, manage_token_hash, contact_email from appointments where tenant_id = ?",
+                shop.tenant().tenantId());
         assertThat(appointment.get("source")).isEqualTo("ONLINE");
+        assertThat(appointment.get("contact_email")).isEqualTo("pedro@teste.com");
         assertThat(appointment.get("created_by")).isNull();
         assertThat(new String((byte[]) appointment.get("manage_token_hash"))).doesNotContain(body.path("manageToken").asString());
 
@@ -78,14 +79,25 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         String chosen = staffView.get(0).path("barber").path("id").asString();
         assertThat(times(visitor, shop.slug(), shop.serviceId(), UUID.fromString(chosen), date)).doesNotContain("10:00");
 
-        // Mesmo telefone: reaproveita o cadastro e não troca o nome.
+        // Mesmo telefone: reaproveita o cadastro e não troca o nome nem o e-mail; o e-mail
+        // informado vale só para os avisos deste agendamento.
         ApiClient.Response again = visitor.post(bookingPath(shop.slug()),
-                booking(shop.serviceId(), null, date, "15:00", "Outro Nome", "11912345678", false));
+                booking(shop.serviceId(), null, date, "15:00", "Outro Nome", "11912345678", "outra.pessoa@teste.com"));
         assertThat(again.status()).isEqualTo(201);
         assertThat(again.json().path("booking").path("customerName").asString()).isEqualTo("Pedro Cliente");
         Integer count = ownerJdbc().queryForObject("select count(*) from customers where tenant_id = ?", Integer.class,
                 shop.tenant().tenantId());
         assertThat(count).isEqualTo(1);
+        assertThat(ownerJdbc().queryForObject("select email from customers where tenant_id = ?", String.class,
+                shop.tenant().tenantId())).isEqualTo("pedro@teste.com");
+        assertThat(ownerJdbc().queryForList("select contact_email from appointments where tenant_id = ? order by starts_at",
+                String.class, shop.tenant().tenantId())).containsExactly("pedro@teste.com", "outra.pessoa@teste.com");
+
+        // E-mail obrigatório e válido.
+        Map<String, Object> noEmail = booking(shop.serviceId(), null, date, "16:00", "Sem E-mail", uniquePhone(), null);
+        assertCode(visitor.post(bookingPath(shop.slug()), noEmail), 400, "VALIDATION_ERROR");
+        Map<String, Object> badEmail = booking(shop.serviceId(), null, date, "16:00", "E-mail Ruim", uniquePhone(), "nao-e-email");
+        assertCode(visitor.post(bookingPath(shop.slug()), badEmail), 400, "VALIDATION_ERROR");
     }
 
     @Test
@@ -101,21 +113,21 @@ class PublicBookingIntegrationTest extends IntegrationTest {
 
         assertThat(times(visitor, shop.slug(), shop.serviceId(), null, today)).isEmpty();
         assertThat(times(visitor, shop.slug(), shop.serviceId(), null, today.plusDays(6))).isEmpty();
-        assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, today, "17:00", "A", uniquePhone(), false)),
+        assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, today, "17:00", "A", uniquePhone(), "cliente@teste.com")),
                 422, "TOO_SOON");
         assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, today.plusDays(6), "10:00", "A",
-                uniquePhone(), false)), 422, "TOO_FAR");
+                uniquePhone(), "cliente@teste.com")), 422, "TOO_FAR");
         // Fora da grade de 15 minutos (o painel permite; a página pública não).
         assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, today.plusDays(3), "10:05", "A",
-                uniquePhone(), false)), 422, "INVALID_TIME");
+                uniquePhone(), "cliente@teste.com")), 422, "INVALID_TIME");
 
         ApiClient.Response pending = visitor.post(bookingPath(shop.slug()),
-                booking(shop.serviceId(), shop.barberA(), today.plusDays(3), "10:00", "A", uniquePhone(), false));
+                booking(shop.serviceId(), shop.barberA(), today.plusDays(3), "10:00", "A", uniquePhone(), "cliente@teste.com"));
         assertThat(pending.status()).isEqualTo(201);
         assertThat(pending.json().path("booking").path("status").asString()).isEqualTo("PENDING");
         // Pendente também ocupa a agenda.
         assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), shop.barberA(), today.plusDays(3),
-                "10:00", "B", uniquePhone(), false)), 409, "SLOT_UNAVAILABLE");
+                "10:00", "B", uniquePhone(), "cliente@teste.com")), 409, "SLOT_UNAVAILABLE");
     }
 
     @Test
@@ -124,7 +136,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         ApiClient visitor = newClient();
         LocalDate date = futureDate();
         String token = visitor.post(bookingPath(shop.slug()),
-                booking(shop.serviceId(), shop.barberA(), date, "11:00", "Ana Cliente", uniquePhone(), false))
+                booking(shop.serviceId(), shop.barberA(), date, "11:00", "Ana Cliente", uniquePhone(), "cliente@teste.com"))
                 .json().path("manageToken").asString();
 
         ApiClient other = newClient();
@@ -151,7 +163,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         settings.put("cancellationMinHours", 168);
         shop.owner().put("/api/tenant/settings", settings);
         String token = newClient().post(bookingPath(shop.slug()),
-                booking(shop.serviceId(), null, futureDate(), "11:00", "Ana", uniquePhone(), false))
+                booking(shop.serviceId(), null, futureDate(), "11:00", "Ana", uniquePhone(), "cliente@teste.com"))
                 .json().path("manageToken").asString();
         ApiClient other = newClient();
         assertThat(other.post("/api/public/appointments/lookup", Map.of("token", token)).json().path("canCancel").asBoolean())
@@ -165,7 +177,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         ApiClient visitor = newClient();
         LocalDate date = futureDate();
         String phone = uniquePhone();
-        Map<String, Object> body = booking(shop.serviceId(), null, date, "09:00", "Repetido", phone, false);
+        Map<String, Object> body = booking(shop.serviceId(), null, date, "09:00", "Repetido", phone, "cliente@teste.com");
         assertThat(visitor.post(bookingPath(shop.slug()), body).status()).isEqualTo(201);
         assertThat(visitor.post(bookingPath(shop.slug()), body).status()).isEqualTo(201);
         Integer count = ownerJdbc().queryForObject("select count(*) from appointments where tenant_id = ?", Integer.class,
@@ -173,14 +185,14 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         assertThat(count).isEqualTo(1);
 
         // Até 3 agendamentos futuros em aberto por cliente na página pública.
-        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "11:00", "R", phone, false))
+        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "11:00", "R", phone, "cliente@teste.com"))
                 .status()).isEqualTo(201);
-        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "13:00", "R", phone, false))
+        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "13:00", "R", phone, "cliente@teste.com"))
                 .status()).isEqualTo(201);
-        assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "15:00", "R", phone, false)),
+        assertCode(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "15:00", "R", phone, "cliente@teste.com")),
                 422, "TOO_MANY_BOOKINGS");
         // Limite por telefone (5 tentativas/hora, contando as recusadas).
-        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "16:00", "R", phone, false))
+        assertThat(visitor.post(bookingPath(shop.slug()), booking(shop.serviceId(), null, date, "16:00", "R", phone, "cliente@teste.com"))
                 .status()).isEqualTo(429);
     }
 
@@ -217,13 +229,13 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         assertCode(visitor.get("/api/public/barbershops/" + b.slug() + "/availability?serviceId=" + a.serviceId()
                 + "&date=" + futureDate()), 422, "INVALID_SERVICE");
         assertCode(visitor.post(bookingPath(b.slug()), booking(a.serviceId(), null, futureDate(), "10:00", "X",
-                uniquePhone(), false)), 422, "INVALID_SERVICE");
+                uniquePhone(), "cliente@teste.com")), 422, "INVALID_SERVICE");
         assertCode(visitor.post(bookingPath(b.slug()), booking(b.serviceId(), a.barberA(), futureDate(), "10:00", "X",
-                uniquePhone(), false)), 422, "BARBER_UNAVAILABLE");
+                uniquePhone(), "cliente@teste.com")), 422, "BARBER_UNAVAILABLE");
 
         // Membro logado de A agendando na página de B: grava em B, sem autoria de A.
         ApiClient.Response booked = a.owner().post(bookingPath(b.slug()),
-                booking(b.serviceId(), null, futureDate(), "10:00", "Dono de A", uniquePhone(), false));
+                booking(b.serviceId(), null, futureDate(), "10:00", "Dono de A", uniquePhone(), "cliente@teste.com"));
         assertThat(booked.status()).isEqualTo(201);
         assertThat(ownerJdbc().queryForObject("select count(*) from appointments where tenant_id = ?", Integer.class,
                 a.tenant().tenantId())).isZero();
@@ -238,7 +250,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
     }
 
     private static Map<String, Object> booking(UUID service, UUID barber, LocalDate date, String time, String name,
-                                               String phone, boolean optIn) {
+                                               String phone, String email) {
         Map<String, Object> body = new HashMap<>();
         body.put("serviceId", service);
         body.put("barberId", barber);
@@ -246,7 +258,7 @@ class PublicBookingIntegrationTest extends IntegrationTest {
         body.put("time", time);
         body.put("name", name);
         body.put("phone", phone);
-        body.put("whatsappOptIn", optIn);
+        body.put("email", email);
         body.put("requestId", UUID.randomUUID());
         return body;
     }

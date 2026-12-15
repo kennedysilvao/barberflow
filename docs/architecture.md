@@ -29,7 +29,7 @@ Pacotes por domínio em `br.com.barberflow`:
 | `appointment` | Agendamentos, disponibilidade, status e histórico |
 | `booking` | Página pública de agendamento (sem login) |
 | `whatsapp` | Integração com a Cloud API da Meta (WhatsAppIntegration): cliente HTTP, credenciais, modelos, envio, webhooks, registro de mensagens |
-| `notification` | Preferências, outbox, lembretes e envio em segundo plano |
+| `notification` | Preferências, outbox, lembretes e envio dos e-mails aos clientes em segundo plano |
 | `dashboard` | Indicadores do período e relatórios CSV |
 | `subscription` | Planos, assinatura de cada barbearia e verificação de limites |
 | `platform` | Painel SUPER_ADMIN: visão geral, barbearias, planos e bootstrap do primeiro administrador |
@@ -111,40 +111,38 @@ Na data da Fase 1, o Initializr oferecia apenas versão milestone compatível co
 
 `/b/{slug}` não tem sessão. `PublicTenantDirectory` (`@SystemAccess`) converte o slug em ID de barbearia ativa e todo o resto roda em `TenantTransactions.inTenant`, com as mesmas três camadas de isolamento. Para consultar ou cancelar, o cliente recebe um link `/agendamento#token`: o token fica no fragmento da URL (não vai para logs de servidor nem para o header `Referer`) e é enviado no corpo de um POST. `ManageTokenDirectory` encontra o agendamento pelo hash.
 
-### Notificações pelo WhatsApp (outbox)
+### Notificações por e-mail (outbox)
+
+Confirmação, remarcação, cancelamento e lembretes vão ao cliente **por e-mail** (SMTP). Até dezembro de 2026 saíam pelo WhatsApp; a integração com a Meta continua no código (conexão, modelos, webhooks), mas a fila não envia mais por ela.
 
 ```
 Agendamento (transação) ──AppointmentEvent──► NotificationPlanner ──► notification_outbox
                                                                          │ (mesma transação)
 NotificationJobs (a cada 5 s) ──► NotificationDispatcher ──reserva (SKIP LOCKED)──┘
-        │                               │ confere validade e monta parâmetros (tenant)
+        │                               │ confere validade e monta o e-mail (tenant)
         │                               ▼
-        │                         WhatsAppSender ──HTTP, fora de transação──► Graph API
-        │                               │ grava resultado (whatsapp_messages)
-        └─ a cada 1 min: lembretes vencidos ──► notification_outbox
-Meta ──webhook assinado──► WhatsAppWebhookService ──► status de entrega
+        │                         EmailSender.deliver ──SMTP, fora de transação──► provedor de e-mail
+        └─ a cada 1 min (barbearias ativas): lembretes vencidos ──► notification_outbox
 ```
 
+- **Para onde vai:** o e-mail informado na página pública fica no agendamento (`appointments.contact_email`) e tem prioridade; agendamentos da equipe usam o e-mail do cadastro do cliente. Um cliente já cadastrado não tem o e-mail trocado por quem agenda com o telefone dele: isso desviaria os avisos dos outros agendamentos. Sem e-mail, nada entra na fila.
 - **Nada se perde:**
   - a notificação é gravada na transação do agendamento;
   - se o processo cair durante o envio, a reserva (`lease_until`) expira e outra rodada retoma.
 - **Nada se duplica:**
   - `dedup_key` única por barbearia (evento de histórico, ou lembrete + horário);
-  - `FOR UPDATE SKIP LOCKED` deixa várias instâncias dividirem a fila;
-  - webhooks repetidos só fazem o status avançar.
-  - O único caso possível de mensagem duplicada é o processo cair entre a resposta da Meta e a gravação. A Cloud API não oferece chave de idempotência.
+  - `FOR UPDATE SKIP LOCKED` deixa várias instâncias dividirem a fila.
+  - O único caso possível de e-mail duplicado é o processo cair entre o aceite do SMTP e a gravação.
 - **Nada fica velho:**
-  - no envio, confere status e horário atuais, consentimento e mensagem ativa;
+  - no envio, confere status e horário atuais, e-mail do cliente e mensagem ativa;
   - remarcado ou cancelado descarta a notificação antiga (`SKIPPED`).
 - **Nada repete para sempre:**
-  - até 5 tentativas, com espera crescente;
-  - token recusado pausa sem gastar tentativa;
+  - até 5 tentativas, com espera crescente, para falhas temporárias (servidor fora do ar, tempo esgotado, autenticação);
+  - endereço malformado ou recusado pelo servidor é falha definitiva (`FAILED`, sem nova tentativa);
   - o que não sair até o horário do agendamento expira.
 - **Lembretes** não são agendados na marcação. O processo periódico cria o lembrete quando chega a hora, com o horário atual. A chave inclui esse horário, então remarcar gera um lembrete novo e nunca envia o antigo.
-- **Multiempresa:**
-  - o webhook identifica a barbearia pelo `phone_number_id` cadastrado;
-  - os IDs do tenant vêm sempre do banco, nunca do payload do remetente;
-  - cada envio roda no contexto RLS da própria barbearia.
+- **Multiempresa:** a fila é única (`@SystemAccess`), mas cada envio roda no contexto RLS da própria barbearia.
+- **Permissão:** `NOTIFICATIONS_MANAGE` (somente o proprietário) para preferências e histórico.
 
 ### Decisão: credenciais da Meta por barbearia, criptografadas na aplicação
 

@@ -8,16 +8,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Fila de notificações.
  *
  * @param jobsEnabled          liga os processos agendados (desligado nos testes, que os chamam direto)
- * @param batchSize            notificações reservadas por rodada (controla o ritmo de envio à Meta)
+ * @param batchSize            notificações reservadas por rodada (controla o ritmo de envio ao SMTP)
  * @param maxAttempts          tentativas de envio antes de desistir
  * @param retryDelays          espera antes de cada nova tentativa (o último valor se repete)
  * @param lease                tempo de reserva; depois disso outra rodada pode retomar a notificação
- * @param notReadyDelay        espera quando a integração está indisponível (não gasta tentativa)
  * @param reminderLateness     atraso máximo aceito para um lembrete (ex.: servidor parado)
  */
 @ConfigurationProperties("app.notifications")
 public record NotificationProperties(boolean jobsEnabled, int batchSize, int maxAttempts, List<Duration> retryDelays,
-                                     Duration lease, Duration notReadyDelay, Duration reminderLateness) {
+                                     Duration lease, Duration reminderLateness) {
 
     Duration retryDelay(int attemptsSoFar) {
         if (retryDelays == null || retryDelays.isEmpty()) {

@@ -60,6 +60,11 @@ public class Customer extends TenantScopedEntity {
         this.notes = profile.notes();
     }
 
+    /** Primeiro e-mail do cadastro, informado pelo próprio cliente na página pública. */
+    void fillEmail(String email) {
+        this.email = email;
+    }
+
     /**
      * Registra a escolha do cliente sobre mensagens de WhatsApp. A data e a origem
      * mudam apenas quando o consentimento é dado; revogar limpa o registro.

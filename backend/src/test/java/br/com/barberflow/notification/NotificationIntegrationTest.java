@@ -2,23 +2,17 @@ package br.com.barberflow.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.barberflow.shared.mail.EmailSender.EmailMessage;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.support.ApiClient;
 import br.com.barberflow.support.IntegrationTest;
-import br.com.barberflow.support.MetaStub;
+import br.com.barberflow.support.RecordingEmailSender;
 import br.com.barberflow.support.Settings;
-import br.com.barberflow.whatsapp.WebhookSignature;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,24 +36,17 @@ class NotificationIntegrationTest extends IntegrationTest {
     @Autowired
     private TenantTransactions tx;
 
-    private final HttpClient http = HttpClient.newHttpClient();
-
-    /** Barbearia aberta, com WhatsApp conectado e um cliente que autorizou mensagens. */
-    private record Scenario(Shop shop, MetaStub.Account account, UUID customer, String customerPhone) {}
+    /** Barbearia aberta (sem WhatsApp) e um cliente com e-mail. */
+    private record Scenario(Shop shop, UUID customer, String email) {}
 
     private Scenario scenario() {
         Shop shop = openShop();
-        MetaStub.Account account = connectWhatsApp(superAdmin(), shop.tenant().tenantId());
-        String phone = uniquePhone();
-        ApiClient.Response res = shop.owner().post("/api/customers", Map.of("name", "Carla Souza", "phone", phone,
-                "whatsappOptIn", true));
-        assertThat(res.status()).isEqualTo(201);
-        return new Scenario(shop, account, UUID.fromString(res.json().path("id").asString()),
-                res.json().path("phone").asString());
+        String email = unique("carla") + "@teste.com";
+        return new Scenario(shop, createCustomerWithEmail(shop.owner(), "Carla Souza", email), email);
     }
 
     @Test
-    void confirmationIsQueuedWithTheBookingAndSentAsATemplate() throws Exception {
+    void confirmationIsQueuedWithTheBookingAndSentByEmail() {
         Scenario s = scenario();
         LocalDate date = futureDate();
         String id = book(s, s.customer(), date, "10:00");
@@ -67,53 +54,40 @@ class NotificationIntegrationTest extends IntegrationTest {
         List<Map<String, Object>> queued = outbox(s);
         assertThat(queued).hasSize(1);
         assertThat(queued.getFirst()).containsEntry("kind", "CONFIRMATION").containsEntry("status", "PENDING");
+        assertThat(mail.countTo(s.email())).isZero(); // só sai em segundo plano
 
         dispatcher.dispatch(Instant.now());
 
         assertThat(outbox(s).getFirst()).containsEntry("status", "SENT").containsEntry("attempts", 1);
-        List<MetaStub.Recorded> sends = META.sends(s.account().phoneNumberId());
-        assertThat(sends).hasSize(1);
-        JsonNode body = sends.getFirst().body();
-        assertThat(sends.getFirst().authorization()).isEqualTo("Bearer " + s.account().token());
-        assertThat(body.path("messaging_product").asString()).isEqualTo("whatsapp");
-        assertThat(body.path("to").asString()).isEqualTo(s.customerPhone());
-        assertThat(body.path("type").asString()).isEqualTo("template");
-        assertThat(body.path("template").path("name").asString()).isEqualTo("appointment_confirmation");
-        assertThat(body.path("template").path("language").path("code").asString()).isEqualTo("pt_BR");
-        List<String> params = new ArrayList<>();
-        body.path("template").path("components").path(0).path("parameters").forEach(p -> params.add(p.path("text").asString()));
-        assertThat(params).containsExactly("Carla", "Barbearia " + s.shop().slug(), "Corte",
-                date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), "10:00", "Ana");
+        assertThat(mail.countTo(s.email())).isEqualTo(1);
+        EmailMessage sent = mail.lastTo(s.email()).orElseThrow();
+        assertThat(sent.subject()).isEqualTo("Agendamento confirmado na Barbearia " + s.shop().slug());
+        assertThat(sent.textBody())
+                .startsWith("Olá, Carla.")
+                .contains("está confirmado")
+                .contains("Serviço: Corte")
+                .contains(date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
+                .contains("Horário: 10:00")
+                .contains("Profissional: Ana");
 
-        String wamid = ownerJdbc().queryForObject("select wamid from whatsapp_messages where tenant_id = ?",
-                String.class, s.shop().tenant().tenantId());
-        assertThat(wamid).startsWith("wamid.");
-
-        // Webhooks de entrega: avançam o status; repetido ou fora de ordem não regride.
-        webhook(s.account().phoneNumberId(), wamid, "delivered");
-        webhook(s.account().phoneNumberId(), wamid, "read");
-        webhook(s.account().phoneNumberId(), wamid, "delivered");
         JsonNode history = s.shop().owner().get("/api/notifications").json();
         assertThat(history.path("total").asLong()).isEqualTo(1);
         JsonNode item = history.path("items").path(0);
         assertThat(item.path("kind").asString()).isEqualTo("CONFIRMATION");
-        assertThat(item.path("deliveryStatus").asString()).isEqualTo("READ");
+        assertThat(item.path("status").asString()).isEqualTo("SENT");
         assertThat(item.path("customerName").asString()).isEqualTo("Carla Souza");
         assertThat(item.path("appointmentId").asString()).isEqualTo(id);
+        assertThat(item.path("deliveryStatus").isNull()).isTrue();
 
-        // Outra barbearia não altera mensagens desta, mesmo conhecendo o wamid.
-        Scenario other = scenario();
-        webhook(other.account().phoneNumberId(), wamid, "failed");
-        assertThat(ownerJdbc().queryForObject("select status from whatsapp_messages where wamid = ?", String.class,
-                wamid)).isEqualTo("READ");
-        assertThat(other.shop().owner().get("/api/notifications").json().path("total").asLong()).isZero();
+        // Outra barbearia não vê o histórico desta.
+        assertThat(scenario().shop().owner().get("/api/notifications").json().path("total").asLong()).isZero();
     }
 
     @Test
-    void nothingIsQueuedWithoutConsentIntegrationOrWhenDisabled() {
+    void nothingIsQueuedWithoutEmailOrWhenDisabled() {
         Scenario s = scenario();
-        UUID noConsent = createCustomer(s.shop().owner(), "Sem Autorização");
-        book(s, noConsent, futureDate(), "09:00");
+        UUID noEmail = createCustomer(s.shop().owner(), "Sem E-mail");
+        book(s, noEmail, futureDate(), "09:00");
         assertThat(outbox(s)).isEmpty();
 
         Map<String, Object> prefs = preferences(false, true, true, true, 24, true, 2);
@@ -121,43 +95,41 @@ class NotificationIntegrationTest extends IntegrationTest {
         book(s, s.customer(), futureDate(), "10:00");
         assertThat(outbox(s)).isEmpty();
 
-        Shop withoutWhatsApp = openShop();
-        UUID customer = createOptedInCustomer(withoutWhatsApp.owner(), "Cliente");
-        assertThat(staffBooking(withoutWhatsApp.owner(), customer, withoutWhatsApp.serviceId(),
-                withoutWhatsApp.barberA(), futureDate(), "10:00").status()).isEqualTo(201);
-        assertThat(ownerJdbc().queryForObject("select count(*) from notification_outbox where tenant_id = ?",
-                Long.class, withoutWhatsApp.tenant().tenantId())).isZero();
-
-        // Consentimento retirado depois de entrar na fila: não envia.
-        Map<String, Object> enable = preferences(true, true, true, true, 24, true, 2);
-        s.shop().owner().put("/api/notifications/preferences", enable);
-        UUID later = createOptedInCustomer(s.shop().owner(), "Depois Desiste");
+        // E-mail retirado do cadastro depois de entrar na fila: não envia.
+        assertThat(s.shop().owner().put("/api/notifications/preferences",
+                preferences(true, true, true, true, 24, true, 2)).status()).isEqualTo(200);
+        String laterEmail = unique("depois") + "@teste.com";
+        UUID later = createCustomerWithEmail(s.shop().owner(), "Depois Remove", laterEmail);
         book(s, later, futureDate(), "11:00");
-        ApiClient.Response revoke = s.shop().owner().put("/api/customers/" + later, Map.of(
-                "name", "Depois Desiste", "phone", ownerJdbc().queryForObject(
-                        "select phone from customers where id = ?", String.class, later), "whatsappOptIn", false));
-        assertThat(revoke.status()).isEqualTo(200);
+        ApiClient.Response removed = s.shop().owner().put("/api/customers/" + later, Map.of(
+                "name", "Depois Remove", "phone", ownerJdbc().queryForObject(
+                        "select phone from customers where id = ?", String.class, later)));
+        assertThat(removed.status()).isEqualTo(200);
         dispatcher.dispatch(Instant.now());
         assertThat(outbox(s)).singleElement().satisfies(row -> assertThat(row)
-                .containsEntry("status", "SKIPPED").containsEntry("last_error", "NO_CONSENT"));
-        assertThat(META.sends(s.account().phoneNumberId())).isEmpty();
+                .containsEntry("status", "SKIPPED").containsEntry("last_error", "NO_EMAIL"));
+        assertThat(mail.attemptsTo(laterEmail)).isZero();
     }
 
     @Test
-    void onlineBookingNotifiesWhenConfirmed() {
+    void onlineBookingNotifiesTheEmailGivenWhenConfirmed() {
         Scenario s = scenario();
         Map<String, Object> settings = Settings.body(true);
         settings.put("autoConfirmAppointments", false);
         assertThat(s.shop().owner().put("/api/tenant/settings", settings).status()).isEqualTo(200);
 
+        // Cliente já cadastrado (pelo telefone) informa outro e-mail na página pública.
+        String phone = ownerJdbc().queryForObject("select phone from customers where id = ?", String.class,
+                s.customer());
+        String typed = unique("online") + "@teste.com";
         Map<String, Object> body = new HashMap<>();
         body.put("serviceId", s.shop().serviceId());
         body.put("barberId", s.shop().barberA());
         body.put("date", futureDate().toString());
         body.put("time", "10:00");
-        body.put("name", "Diego Online");
-        body.put("phone", uniquePhone());
-        body.put("whatsappOptIn", true);
+        body.put("name", "Carla Online");
+        body.put("phone", phone.substring(2));
+        body.put("email", typed.toUpperCase());
         body.put("requestId", UUID.randomUUID());
         ApiClient.Response booked = newClient().post("/api/public/barbershops/" + s.shop().slug() + "/appointments", body);
         assertThat(booked.status()).as("%s", booked.json()).isEqualTo(201);
@@ -167,6 +139,10 @@ class NotificationIntegrationTest extends IntegrationTest {
                 String.class, s.shop().tenant().tenantId());
         assertThat(status(s, id, "CONFIRMED", null).status()).isEqualTo(200);
         assertThat(outbox(s)).singleElement().satisfies(row -> assertThat(row).containsEntry("kind", "CONFIRMATION"));
+
+        dispatcher.dispatch(Instant.now());
+        assertThat(mail.lastTo(typed)).hasValueSatisfying(m -> assertThat(m.subject()).startsWith("Agendamento confirmado"));
+        assertThat(mail.countTo(s.email())).isZero(); // o e-mail do cadastro não foi trocado nem usado
     }
 
     @Test
@@ -186,14 +162,10 @@ class NotificationIntegrationTest extends IntegrationTest {
         List<Map<String, Object>> rows = outbox(s);
         assertThat(rows).extracting(r -> r.get("kind") + ":" + r.get("status") + ":" + r.get("last_error"))
                 .containsExactly("CONFIRMATION:SKIPPED:STALE", "RESCHEDULE:SENT:null");
-        List<MetaStub.Recorded> sends = META.sends(s.account().phoneNumberId());
-        assertThat(sends).hasSize(1);
-        JsonNode template = sends.getFirst().body().path("template");
-        assertThat(template.path("name").asString()).isEqualTo("appointment_rescheduled");
-        assertThat(template.path("components").path(0).path("parameters").path(4).path("text").asString())
-                .isEqualTo("11:00");
-        assertThat(template.path("components").path(0).path("parameters").path(5).path("text").asString())
-                .isEqualTo("Bruno");
+        assertThat(mail.allTo(s.email())).singleElement().satisfies(m -> {
+            assertThat(m.subject()).contains("foi alterado");
+            assertThat(m.textBody()).contains("Horário: 11:00").contains("Profissional: Bruno");
+        });
     }
 
     @Test
@@ -215,9 +187,10 @@ class NotificationIntegrationTest extends IntegrationTest {
 
         assertThat(outbox(s)).extracting(r -> r.get("kind") + ":" + r.get("status"))
                 .containsExactly("CONFIRMATION:SENT", "REMINDER:SENT", "REMINDER:SKIPPED", "CANCELLATION:SENT");
-        assertThat(META.sends(s.account().phoneNumberId()))
-                .extracting(r -> r.body().path("template").path("name").asString())
-                .containsExactly("appointment_confirmation", "appointment_reminder", "appointment_cancelled");
+        assertThat(mail.allTo(s.email())).extracting(m -> m.subject().substring(0, m.subject().indexOf(" na ")))
+                .containsExactly("Agendamento confirmado", "Lembrete: seu horário", "Agendamento cancelado");
+        assertThat(mail.lastTo(s.email()).orElseThrow().textBody())
+                .contains("/b/" + s.shop().slug()); // link para marcar de novo
     }
 
     @Test
@@ -244,79 +217,70 @@ class NotificationIntegrationTest extends IntegrationTest {
     @Test
     void temporaryFailuresAreRetriedWithBackoffUpToTheLimit() {
         Scenario s = scenario();
-        META.failNextSends(s.account().phoneNumberId(), new MetaStub.Failure(500, 131000, "Something went wrong"));
+        mail.failNext(s.email(), RecordingEmailSender.temporary());
         book(s, s.customer(), futureDate(), "10:00");
         Instant now = Instant.now();
 
         dispatcher.dispatch(now);
         Map<String, Object> row = outbox(s).getFirst();
         assertThat(row).containsEntry("status", "PENDING").containsEntry("attempts", 1);
+        assertThat((String) row.get("last_error")).isEqualTo("Servidor de e-mail indisponível");
         assertThat(((Timestamp) row.get("next_attempt_at")).toInstant()).isAfter(now.plusSeconds(50));
         dispatcher.dispatch(now.plusSeconds(10)); // ainda não é hora
-        assertThat(META.sends(s.account().phoneNumberId())).hasSize(1);
+        assertThat(mail.attemptsTo(s.email())).isEqualTo(1);
         dispatcher.dispatch(now.plus(Duration.ofMinutes(2)));
         assertThat(outbox(s).getFirst()).containsEntry("status", "SENT").containsEntry("attempts", 2);
 
         // Falha contínua: desiste após 5 tentativas (sem ciclo infinito).
-        UUID another = createOptedInCustomer(s.shop().owner(), "Outro Cliente");
-        MetaStub.Failure down = new MetaStub.Failure(503, 2, "Service temporarily unavailable");
-        META.failNextSends(s.account().phoneNumberId(), down, down, down, down, down, down);
+        String otherEmail = unique("outro") + "@teste.com";
+        UUID another = createCustomerWithEmail(s.shop().owner(), "Outro Cliente", otherEmail);
+        mail.failNext(otherEmail, RecordingEmailSender.temporary(), RecordingEmailSender.temporary(),
+                RecordingEmailSender.temporary(), RecordingEmailSender.temporary(), RecordingEmailSender.temporary(),
+                RecordingEmailSender.temporary());
         book(s, another, futureDate(), "11:00");
         Instant t = Instant.now();
         for (int i = 0; i < 7; i++) {
             dispatcher.dispatch(t);
             t = t.plus(Duration.ofHours(2));
         }
-        Map<String, Object> failed = outbox(s).get(1);
-        assertThat(failed).containsEntry("status", "FAILED").containsEntry("attempts", 5);
-        assertThat(META.sends(s.account().phoneNumberId())).hasSize(2 + 5);
-        assertThat(ownerJdbc().queryForObject("select status from whatsapp_messages where reference_id = ?",
-                String.class, failed.get("id"))).isEqualTo("FAILED");
+        assertThat(outbox(s).get(1)).containsEntry("status", "FAILED").containsEntry("attempts", 5);
+        assertThat(mail.attemptsTo(otherEmail)).isEqualTo(5);
+        assertThat(mail.countTo(otherEmail)).isZero();
     }
 
     @Test
-    void permanentErrorsAreNotRetried() {
+    void rejectedAddressesAreNotRetried() {
         Scenario s = scenario();
-        META.failNextSends(s.account().phoneNumberId(),
-                new MetaStub.Failure(400, 132001, "Template name does not exist in the translation"));
+        mail.failNext(s.email(), RecordingEmailSender.permanent());
         book(s, s.customer(), futureDate(), "10:00");
         dispatcher.dispatch(Instant.now());
         dispatcher.dispatch(Instant.now().plus(Duration.ofHours(1)));
-        assertThat(outbox(s).getFirst()).containsEntry("status", "FAILED").containsEntry("attempts", 1);
-        assertThat((String) outbox(s).getFirst().get("last_error")).contains("does not exist");
-        assertThat(META.sends(s.account().phoneNumberId())).hasSize(1);
+        assertThat(outbox(s).getFirst()).containsEntry("status", "FAILED").containsEntry("attempts", 1)
+                .containsEntry("last_error", "Endereço de e-mail inválido ou recusado");
+        assertThat(mail.attemptsTo(s.email())).isEqualTo(1);
 
-        JsonNode failures = superAdmin().get("/api/admin/whatsapp/" + s.shop().tenant().tenantId()).json()
-                .path("failures");
-        assertThat(failures.path(0).path("errorCode").asInt()).isEqualTo(132001);
+        JsonNode problems = s.shop().owner().get("/api/notifications?status=FAILED").json();
+        assertThat(problems.path("items").path(0).path("detail").asString()).contains("inválido");
     }
 
     @Test
-    void rejectedTokenPausesTheQueueUntilTheIntegrationIsFixed() {
+    void onlyTheOwnerManagesNotifications() {
         Scenario s = scenario();
-        META.failNextSends(s.account().phoneNumberId(), new MetaStub.Failure(401, 190, "Error validating access token"));
-        book(s, s.customer(), futureDate(), "10:00");
-        Instant now = Instant.now();
-        dispatcher.dispatch(now);
-
-        assertThat(outbox(s).getFirst()).containsEntry("status", "PENDING").containsEntry("attempts", 0);
-        assertThat(s.shop().owner().get("/api/whatsapp").json().path("status").asString()).isEqualTo("ERROR");
-        dispatcher.dispatch(now.plus(Duration.ofMinutes(15)));
-        assertThat(META.sends(s.account().phoneNumberId())).hasSize(1); // pausado: não tenta com integração em erro
-
-        ApiClient admin = superAdmin();
-        assertThat(admin.post("/api/admin/whatsapp/" + s.shop().tenant().tenantId() + "/validate", Map.of())
-                .json().path("integration").path("status").asString()).isEqualTo("CONNECTED");
-        dispatcher.dispatch(now.plus(Duration.ofMinutes(30)));
-        assertThat(outbox(s).getFirst()).containsEntry("status", "SENT");
+        String managerEmail = unique("gerente") + "@teste.com";
+        addMember(s.shop().tenant().tenantId(), managerEmail, "MANAGER");
+        ApiClient manager = login(managerEmail, DEFAULT_PASSWORD);
+        assertThat(manager.get("/api/notifications").status()).isEqualTo(403);
+        assertThat(manager.get("/api/notifications/preferences").status()).isEqualTo(403);
+        assertThat(s.shop().owner().get("/api/notifications/preferences").status()).isEqualTo(200);
     }
 
     @Test
     void parallelDispatchersNeverSendTheSameNotificationTwice() throws Exception {
         Scenario s = scenario();
         LocalDate date = futureDate();
+        String prefix = unique("lote");
         for (int i = 0; i < 8; i++) {
-            UUID customer = createOptedInCustomer(s.shop().owner(), "Cliente " + i);
+            UUID customer = createCustomerWithEmail(s.shop().owner(), "Cliente " + i, prefix + i + "@teste.com");
             book(s, customer, date, String.format("%02d:%02d", 9 + i / 2, (i % 2) * 30));
         }
         ExecutorService pool = Executors.newFixedThreadPool(4);
@@ -331,10 +295,19 @@ class NotificationIntegrationTest extends IntegrationTest {
             pool.shutdown();
         }
         assertThat(outbox(s)).hasSize(8).allSatisfy(r -> assertThat(r).containsEntry("status", "SENT"));
-        assertThat(META.sends(s.account().phoneNumberId())).hasSize(8);
+        for (int i = 0; i < 8; i++) {
+            assertThat(mail.countTo(prefix + i + "@teste.com")).isEqualTo(1);
+        }
     }
 
     // ------------------------------------------------------------------ apoio
+
+    private UUID createCustomerWithEmail(ApiClient owner, String name, String email) {
+        ApiClient.Response res = owner.post("/api/customers", Map.of("name", name, "phone", uniquePhone(),
+                "email", email));
+        assertThat(res.status()).as("cliente: %s", res.json()).isEqualTo(201);
+        return UUID.fromString(res.json().path("id").asString());
+    }
 
     private String book(Scenario s, UUID customer, LocalDate date, String time) {
         ApiClient.Response res = staffBooking(s.shop().owner(), customer, s.shop().serviceId(), s.shop().barberA(),
@@ -375,22 +348,5 @@ class NotificationIntegrationTest extends IntegrationTest {
         body.put("secondReminder", second);
         body.put("secondReminderHours", secondHours);
         return body;
-    }
-
-    private void webhook(String phoneNumberId, String wamid, String status) throws Exception {
-        String body = """
-                {"object":"whatsapp_business_account","entry":[{"id":"1","changes":[{"field":"messages","value":{
-                  "messaging_product":"whatsapp",
-                  "metadata":{"display_phone_number":"551140000000","phone_number_id":"%s"},
-                  "statuses":[{"id":"%s","status":"%s","timestamp":"%d","recipient_id":"5511999990000",
-                    "errors":[{"code":131026,"title":"Message undeliverable"}]}]}}]}]}
-                """.formatted(phoneNumberId, wamid, status, Instant.now().getEpochSecond());
-        HttpResponse<String> res = http.send(HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + port + "/api/webhooks/whatsapp"))
-                .header("Content-Type", "application/json")
-                .header("X-Hub-Signature-256", WebhookSignature.sign(body.getBytes(StandardCharsets.UTF_8), META_APP_SECRET))
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build(),
-                HttpResponse.BodyHandlers.ofString());
-        assertThat(res.statusCode()).isEqualTo(200);
     }
 }

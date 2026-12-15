@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -103,12 +104,13 @@ public class PublicBookingController {
             @NotNull(message = "Escolha o horário.") LocalTime time,
             @NotBlank(message = "Informe seu nome.") @Size(max = 120, message = "Use no máximo 120 caracteres.") String name,
             @NotBlank(message = "Informe seu telefone.") @Size(max = 25) String phone,
-            Boolean whatsappOptIn,
+            @NotBlank(message = "Informe seu e-mail.") @Email(message = "E-mail inválido.")
+            @Size(max = 254, message = "Use no máximo 254 caracteres.") String email,
             @Size(max = 300, message = "Use no máximo 300 caracteres.") String notes,
             @NotNull(message = "Recarregue a página e tente novamente.") UUID requestId) {
 
         BookingForm toForm() {
-            return new BookingForm(serviceId, barberId, date, time, Normalize.text(name), phone, Boolean.TRUE.equals(whatsappOptIn),
+            return new BookingForm(serviceId, barberId, date, time, Normalize.text(name), phone, Normalize.email(email),
                     Normalize.text(notes), requestId);
         }
     }

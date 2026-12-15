@@ -71,7 +71,7 @@ public class PublicBookingService {
                                    List<PublicService> services, List<PublicBarber> barbers) {}
 
     public record BookingForm(UUID serviceId, UUID barberId, LocalDate date, LocalTime time, String name,
-                              String phone, boolean whatsappOptIn, String notes, UUID requestId) {}
+                              String phone, String email, String notes, UUID requestId) {}
 
     /** Resumo do agendamento visto pelo cliente. */
     public record CustomerBooking(String barbershopName, String barbershopSlug, String serviceName,
@@ -189,8 +189,8 @@ public class PublicBookingService {
         BookingRequest request = new BookingRequest(form.serviceId(), form.barberId(), form.date(), form.time(),
                 form.notes(), form.requestId());
         Supplier<Confirmation> work = () -> tx.inTenant(tenantId, () -> {
-            Customer customer = customers.findOrCreateForOnlineBooking(form.name(), phone, form.whatsappOptIn());
-            OnlineBooking booking = appointments.bookOnline(customer, request);
+            Customer customer = customers.findOrCreateForOnlineBooking(form.name(), phone, form.email());
+            OnlineBooking booking = appointments.bookOnline(customer, request, form.email());
             CustomerAppointment summary = appointments.forCustomer(booking.view().appointment().getId());
             return new Confirmation(toCustomerBooking(summary), booking.manageToken());
         });

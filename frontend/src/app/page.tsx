@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { CalendarCheck, Clock, MessageCircle, Smartphone, Users, BarChart3 } from "lucide-react";
+import { CalendarCheck, Clock, Mail, Smartphone, Users, BarChart3 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
 const features = [
   { icon: CalendarCheck, title: "Agenda sem conflitos", text: "Cada barbeiro com sua agenda, respeitando horários, intervalos e folgas." },
   { icon: Smartphone, title: "Agendamento online", text: "Seus clientes agendam pelo celular, sem precisar criar conta." },
-  { icon: MessageCircle, title: "WhatsApp automático", text: "Confirmações e lembretes enviados pela integração oficial." },
+  { icon: Mail, title: "Avisos automáticos", text: "Confirmações, remarcações, cancelamentos e lembretes enviados por e-mail." },
   { icon: Users, title: "Clientes e histórico", text: "Serviços realizados, datas, barbeiros e valores em um só lugar." },
   { icon: Clock, title: "Menos faltas", text: "Lembretes configuráveis 24 h e 2 h antes do horário." },
   { icon: BarChart3, title: "Indicadores", text: "Atendimentos, cancelamentos e faturamento estimado por período." },
@@ -34,7 +34,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
             <p className="mb-4 text-sm font-medium uppercase tracking-widest text-gold">Gestão para barbearias</p>
             <h1 className="max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">
-              Agenda cheia, cadeira ocupada e cliente avisado no WhatsApp.
+              Agenda cheia, cadeira ocupada e cliente sempre avisado.
             </h1>
             <p className="mt-6 max-w-2xl text-lg text-sidebar-foreground/75">
               O BarberFlow organiza horários, barbeiros, clientes e agendamentos online da sua barbearia em um só lugar.

@@ -107,13 +107,28 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 
 Os prazos ficam em `application.yml` (`app.privacy`) e precisam ser confirmados pela assessoria jurídica.
 
+## Notificações por e-mail (dezembro de 2026)
+
+Os avisos aos clientes (confirmação, remarcação, cancelamento e lembretes) passaram do WhatsApp para o e-mail. As regras de consentimento e de descadastro do WhatsApp (Fases 4 e 7) continuam no código, mas não se aplicam aos e-mails.
+
+| Área | Medida |
+|---|---|
+| Para onde vai | O e-mail informado na página pública fica no agendamento (`contact_email`). Quem agenda com o telefone de um cliente existente **não** troca o e-mail do cadastro, para não desviar os avisos dos outros agendamentos. O cadastro só recebe o e-mail se ainda não tinha um |
+| Conteúdo | Primeiro nome, barbearia, serviço, data, horário, profissional, endereço e telefone da barbearia. Sem token de gestão nem dados de outros clientes. O texto não é guardado. Assunto e campos sem quebras de linha (sem injeção de cabeçalho) |
+| Logs | Falhas de envio registram só a barbearia, o ID da notificação e se a falha é definitiva; nunca o destinatário nem o corpo |
+| Validação | E-mail obrigatório e validado (`@Email`, até 254) na reserva online; gravado em minúsculas |
+| Base legal | Avisos sobre o próprio agendamento: execução de contrato / procedimentos preliminares. Não exige caixa de consentimento. Os e-mails não podem ser usados para publicidade (termos de uso) |
+| Anonimização | Apaga também o `contact_email` dos agendamentos do cliente |
+| Permissão | `NOTIFICATIONS_MANAGE`, só o proprietário |
+
 ## Pendências conhecidas
 
 | Item | Observação |
 |---|---|
 | Limites em memória | O rate limiting vale por instância. Antes de rodar mais de uma instância do backend, usar o backend distribuído do Bucket4j (PostgreSQL ou Redis) |
 | Textos jurídicos | /privacidade e /termos são **modelos**: preencher razão social, CNPJ, endereço e contato do encarregado, e revisar com assessoria jurídica antes do uso comercial |
-| Link de gestão pelo WhatsApp | O link de gestão é exibido ao cliente só na hora da reserva. Incluí-lo nas mensagens depende de um modelo aprovado com botão de URL |
+| Link de gestão nos e-mails | O link de gestão é exibido ao cliente só na hora da reserva; o token fica só em hash. Para incluí-lo nos e-mails seria preciso guardá-lo cifrado ou gerar um novo no envio |
+| Descadastro dos e-mails | Não há link de descadastro: o cliente pede à barbearia, que apaga o e-mail do cadastro (o `contact_email` de um agendamento online continua valendo para aquele agendamento) |
 | Pedido de exclusão sem agendamento online | Clientes cadastrados só pela equipe pedem a exclusão à barbearia, que a executa pela ficha do cliente |
 | Base legal e prazos | Confirmar com assessoria jurídica (ver tabela abaixo) |
 
@@ -126,6 +141,7 @@ Os prazos ficam em `application.yml` (`app.privacy`) e precisam ser confirmados 
 | E-mail de pessoas convidadas | Envio do convite | Procedimentos preliminares a contrato |
 | Dados cadastrais da barbearia (podem incluir dados do titular, se MEI) | Prestação do serviço | Execução de contrato |
 | Nome, telefone, e-mail, nascimento e observações de clientes | Agendamento e atendimento | Execução de contrato / procedimentos preliminares |
+| E-mail informado na reserva online e e-mails de aviso (enviados ao provedor de SMTP; texto não guardado) | Avisos sobre o próprio agendamento | Execução de contrato / procedimentos preliminares |
 | Consentimento de WhatsApp (data e origem) | Comprovar o consentimento para mensagens | Consentimento |
 | Histórico de agendamentos | Agenda e histórico do cliente | Execução de contrato / legítimo interesse |
 | Mensagens enviadas pelo WhatsApp (tipo, modelo, status de entrega; sem texto nem telefone) | Comprovar e acompanhar os avisos | Consentimento |

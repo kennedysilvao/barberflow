@@ -20,9 +20,9 @@ export default function PrivacyPage() {
       <section>
         <h2>2. Dados tratados e finalidades</h2>
         <ul>
-          <li><strong>Clientes:</strong> nome, telefone e, quando informados pela barbearia, e-mail, data de nascimento e observações; histórico de agendamentos. Finalidade: agendar, atender e manter o histórico do cliente na barbearia.</li>
-          <li><strong>Autorização de WhatsApp:</strong> se o cliente autorizou mensagens, a data e a origem da autorização. Finalidade: enviar confirmações, lembretes, cancelamentos e remarcações.</li>
-          <li><strong>Mensagens de WhatsApp:</strong> tipo, modelo e situação de entrega. O texto das mensagens não é guardado. O horário da última mensagem recebida do cliente é guardado para cumprir as regras da Meta.</li>
+          <li><strong>Clientes:</strong> nome, telefone, e-mail e, quando informados pela barbearia, data de nascimento e observações; histórico de agendamentos. Finalidade: agendar, atender e manter o histórico do cliente na barbearia.</li>
+          <li><strong>Avisos por e-mail:</strong> o e-mail informado no agendamento e a situação de cada envio (tipo, data, enviado ou não). O texto dos e-mails não é guardado. Finalidade: enviar confirmações, lembretes, cancelamentos e remarcações do próprio agendamento.</li>
+          <li><strong>Registros antigos de WhatsApp:</strong> autorizações e situação de entrega de mensagens enviadas antes da troca para e-mail. O texto das mensagens não é guardado.</li>
           <li><strong>Usuários das barbearias:</strong> nome, e-mail, senha (somente em formato cifrado e irreversível) e registros de acesso. Finalidade: acesso seguro ao sistema.</li>
           <li><strong>Segurança:</strong> endereço IP e telefone, usados por pouco tempo e somente em memória para limitar tentativas abusivas; registro de ações administrativas.</li>
         </ul>
@@ -30,16 +30,15 @@ export default function PrivacyPage() {
       <section>
         <h2>3. Bases legais</h2>
         <p>
-          Execução de contrato ou procedimentos preliminares (agendamento e atendimento), consentimento (mensagens pelo
-          WhatsApp), legítimo interesse (segurança e prevenção de fraudes) e cumprimento de obrigação legal, conforme o caso.
+          Execução de contrato ou procedimentos preliminares (agendamento, atendimento e avisos sobre o próprio
+          agendamento), legítimo interesse (segurança e prevenção de fraudes) e cumprimento de obrigação legal, conforme o caso.
           [Validar com assessoria jurídica.]
         </p>
       </section>
       <section>
         <h2>4. Compartilhamento</h2>
         <ul>
-          <li><strong>Meta (WhatsApp):</strong> nome, telefone e dados do agendamento, no momento do envio, somente para quem autorizou mensagens.</li>
-          <li><strong>Provedor de e-mail:</strong> e-mail e nome de usuários das barbearias, para convites e redefinição de senha.</li>
+          <li><strong>Provedor de e-mail:</strong> e-mail, primeiro nome e dados do agendamento dos clientes, no momento do envio dos avisos; e-mail e nome de usuários das barbearias, para convites e redefinição de senha.</li>
           <li><strong>Hospedagem:</strong> [provedor e país], onde os dados ficam armazenados.</li>
         </ul>
         <p>Os dados não são vendidos nem usados para publicidade.</p>
@@ -57,10 +56,10 @@ export default function PrivacyPage() {
         <h2>6. Seus direitos</h2>
         <p>
           Você pode pedir confirmação, acesso, correção, exclusão e informações sobre o compartilhamento dos seus dados, e
-          retirar a autorização de mensagens a qualquer momento.
+          deixar de receber avisos.
         </p>
         <ul>
-          <li><strong>Clientes:</strong> responda <strong>SAIR</strong> a qualquer mensagem da barbearia no WhatsApp para parar de recebê-las; use o link do seu agendamento para pedir a exclusão dos dados; ou fale com a barbearia.</li>
+          <li><strong>Clientes:</strong> para não receber mais avisos por e-mail, fale com a barbearia; use o link do seu agendamento para pedir a exclusão dos dados.</li>
           <li><strong>Usuários e demais pedidos:</strong> escreva para o encarregado de dados, [nome], pelo e-mail [e-mail do encarregado].</li>
         </ul>
         <p>Os pedidos são respondidos em até 15 dias. Alguns dados podem ser mantidos quando a lei exigir.</p>

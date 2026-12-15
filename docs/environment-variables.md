@@ -42,7 +42,7 @@ Modelo: [`.env.example`](../.env.example). **Nunca** versione o `.env`.
 | `DB_POOL_SIZE` | `10` | Conexões no pool. No Session Pooler do Supabase gratuito, use `5` |
 | `APP_PROXY_SECRET` | vazio | Só com backend separado do frontend ([deployment-free.md](deployment-free.md)): segredo compartilhado com o proxy do Next.js (mínimo 32 caracteres). Com ele, o backend só atende chamadas do proxy (resposta 404 para as demais, exceto `/actuator/health`) e lê o IP do cliente do header `X-BF-Client-IP`. Vazio = desligado |
 
-Fila de notificações (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Guia completo: [whatsapp.md](whatsapp.md).
+Fila de notificações por e-mail (`application.yml`, prefixo `app.notifications`): lote por rodada, tentativas, esperas, reserva e tolerância de atraso dos lembretes. Os avisos aos clientes usam o mesmo SMTP (`MAIL_*`) dos convites e da recuperação de senha. Detalhes em [architecture.md](architecture.md#notificações-por-e-mail-outbox).
 
 Limites de segurança (ajustáveis em `application.yml`, prefixo `app.security`): falhas por e-mail e por IP, janela, bloqueio da conta, validade do token de redefinição.
 

@@ -13,6 +13,9 @@ import org.springframework.stereotype.Component;
 /**
  * Envia uma mensagem de modelo e registra o resultado.
  *
+ * <p><b>Fora de uso:</b> desde a troca para e-mail, a fila de notificações não envia
+ * mais pelo WhatsApp. Mantido (com a integração) para uma eventual volta do canal.
+ *
  * <p>A chamada à Meta acontece FORA de transação: lê a configuração (transação
  * curta), chama a API e grava o resultado (outra transação curta). Assim, uma Meta
  * lenta não segura conexões do banco nem a transação de quem agendou.

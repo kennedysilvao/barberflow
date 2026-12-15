@@ -8,12 +8,14 @@ public enum SkipReason {
     EXPIRED,
     /** A barbearia desativou este tipo de mensagem. */
     DISABLED,
-    /** O cliente não autorizou (ou retirou a autorização de) mensagens pelo WhatsApp. */
-    NO_CONSENT,
+    /** O cliente não tem e-mail (ou teve os dados excluídos). */
+    NO_EMAIL,
     /** O agendamento não existe mais. */
     NOT_FOUND,
     /** A barbearia está bloqueada pela plataforma. */
     ACCOUNT_BLOCKED,
-    /** O plano da barbearia não inclui mensagens pelo WhatsApp. */
+    /** Histórico do envio pelo WhatsApp: o cliente não autorizou mensagens. Não é mais gerado. */
+    NO_CONSENT,
+    /** Histórico do envio pelo WhatsApp: o plano não incluía mensagens. Não é mais gerado. */
     PLAN_RESTRICTED
 }

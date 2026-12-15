@@ -1,7 +1,7 @@
 package br.com.barberflow.notification;
 
 import br.com.barberflow.shared.tenancy.TenantTransactions;
-import br.com.barberflow.whatsapp.WhatsAppDirectory;
+import br.com.barberflow.tenant.PublicTenantDirectory;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -24,12 +24,12 @@ public class NotificationJobs {
 
     private final NotificationPlanner planner;
     private final NotificationDispatcher dispatcher;
-    private final WhatsAppDirectory directory;
+    private final PublicTenantDirectory directory;
     private final TenantTransactions tx;
     private final Clock clock;
 
     public NotificationJobs(NotificationPlanner planner, NotificationDispatcher dispatcher,
-                            WhatsAppDirectory directory, TenantTransactions tx, Clock clock) {
+                            PublicTenantDirectory directory, TenantTransactions tx, Clock clock) {
         this.planner = planner;
         this.dispatcher = dispatcher;
         this.directory = directory;
@@ -40,7 +40,7 @@ public class NotificationJobs {
     @Scheduled(fixedDelayString = "${app.notifications.reminder-interval:PT1M}", initialDelayString = "PT30S")
     public void planReminders() {
         Instant now = clock.instant();
-        for (UUID tenantId : directory.tenantsAcceptingNotifications()) {
+        for (UUID tenantId : directory.activeIds()) {
             try {
                 tx.inTenant(tenantId, () -> planner.planReminders(now));
             } catch (DataIntegrityViolationException e) {

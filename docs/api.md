@@ -102,7 +102,7 @@ O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem
 | GET | `/api/public/barbershops/{slug}` | Nome, logo, regras, serviços ativos e barbeiros ativos que os realizam (sem telefones) |
 | GET | `/api/public/barbershops/{slug}/availability?serviceId&barberId&date` | Horários livres, respeitando antecedência mínima e limite de dias |
 | GET | `/api/public/barbershops/{slug}/media/{id}` | Só o logo e fotos de barbeiros ativos |
-| POST | `/api/public/barbershops/{slug}/appointments` | Agenda sem conta (nome, telefone, consentimento opcional). Devolve o token de gestão **uma única vez** |
+| POST | `/api/public/barbershops/{slug}/appointments` | Agenda sem conta (nome, telefone e **e-mail obrigatório**, para onde vão os avisos do agendamento). Devolve o token de gestão **uma única vez** |
 | POST | `/api/public/appointments/lookup` | Consulta um agendamento pelo token (`{token}` no corpo) |
 | POST | `/api/public/appointments/cancel` | Cancela pelo token, dentro do prazo de cancelamento |
 
@@ -131,8 +131,8 @@ Nenhuma resposta contém o access token da Meta.
 | GET | `/api/whatsapp` | `WHATSAPP_MANAGE` | Situação da integração: `NOT_CONFIGURED`, `PENDING`, `CONNECTED` ou `ERROR`; número, nome verificado, último erro |
 | GET / PUT | `/api/whatsapp/templates` | `WHATSAPP_MANAGE` | Nome e idioma do modelo de cada finalidade (`CONFIRMATION`, `REMINDER`, `CANCELLATION`, `RESCHEDULE`) |
 | POST | `/api/whatsapp/templates/check` | `WHATSAPP_MANAGE` | Consulta na Meta o status dos modelos configurados |
-| GET / PUT | `/api/notifications/preferences` | `WHATSAPP_MANAGE` | Mensagens ativas e antecedência dos dois lembretes (1 a 168 h) |
-| GET | `/api/notifications?status&page&size` | `WHATSAPP_MANAGE` | Histórico: tipo, situação na fila, tentativas, motivo/erro, status de entrega da Meta |
+| GET / PUT | `/api/notifications/preferences` | `NOTIFICATIONS_MANAGE` | E-mails ativos e antecedência dos dois lembretes (1 a 168 h) |
+| GET | `/api/notifications?status&page&size` | `NOTIFICATIONS_MANAGE` | Histórico: tipo, situação na fila, tentativas, motivo/erro (`deliveryStatus` só em envios antigos pelo WhatsApp) |
 | GET | `/api/admin/whatsapp?q` | SUPER_ADMIN | Barbearias com a situação do WhatsApp e falhas dos últimos 7 dias |
 | GET | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Configuração (IDs, `tokenConfigured`), modelos e falhas recentes |
 | PUT | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Grava Phone Number ID, WABA ID e token (opcional ao corrigir só os IDs) e valida na Meta |

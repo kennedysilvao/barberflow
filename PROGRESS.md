@@ -11,6 +11,7 @@
 | 6. Administração SaaS | ✅ Concluída | 2026-12-12 |
 | 7. Qualidade e lançamento | ✅ Concluída | 2026-12-12 |
 | Ambiente de testes gratuito (Netlify + Render + Supabase) | 🟡 Código pronto; falta criar as contas e publicar | 2026-12-13 |
+| Notificações por e-mail (no lugar do WhatsApp) | ✅ Concluída | 2026-12-14 |
 
 ## Fase 1 — Fundação (2026-12-12)
 
@@ -284,6 +285,43 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 - Publicar o backend no Render e o frontend no Netlify seguindo `docs/deployment-free.md`; validar ponta a ponta na internet.
 - Não verificado na prática: adaptador do Netlify com Next.js 16.5 e `cacheComponents`; presença de `x-nf-client-connection-ip` nas funções do Netlify; bloqueio SMTP do Render (porta 2587 do Resend).
 
+## Notificações por e-mail, no lugar do WhatsApp (2026-12-14)
+
+Pedido do proprietário do produto: o cliente passa a receber a confirmação do agendamento por e-mail. Decidido junto: **todas** as mensagens automáticas (confirmação, remarcação, cancelamento e lembretes) vão por e-mail, e o e-mail é **obrigatório** no agendamento online.
+
+**Entregue**
+- Flyway V9: `appointments.contact_email`, o e-mail informado na página pública, para onde vão os avisos daquele agendamento.
+- Backend:
+  - a fila (outbox) continua igual: mesma transação, `SKIP LOCKED`, deduplicação, 5 tentativas, expiração no horário;
+  - o envio passa a ser por SMTP (`EmailSender.deliver`), com o texto montado em `NotificationMailer`;
+  - falha temporária volta para a fila; endereço malformado ou recusado é falha definitiva;
+  - não depende mais de WhatsApp conectado, do consentimento de WhatsApp nem do plano: depende de o cliente ter e-mail (novo motivo de descarte `NO_EMAIL`);
+  - lembretes rodam para todas as barbearias ativas;
+  - nova permissão `NOTIFICATIONS_MANAGE` (só o proprietário) para `/api/notifications`.
+- Reserva online: e-mail obrigatório e validado. Cliente novo recebe o e-mail no cadastro. Cliente existente só ganha o e-mail se não tinha um; o cadastro nunca é sobrescrito, para que quem sabe apenas o telefone não desvie os avisos de outra pessoa. A caixa de consentimento de WhatsApp saiu da página pública.
+- LGPD: a anonimização apaga também o `contact_email`; política de privacidade, termos e página inicial atualizados.
+- Frontend:
+  - nova página **Notificações** (preferências e histórico), saindo da página do WhatsApp;
+  - a página **WhatsApp** mostra só a conexão e os modelos, com aviso de que os avisos vão por e-mail;
+  - campo de e-mail na reserva pública e dica no cadastro do cliente.
+- O módulo `whatsapp` (conexão, modelos, webhooks, "SAIR") foi mantido, mas não envia mais nada; o `WhatsAppSender` está marcado como fora de uso.
+
+**Testes:** 215 testes no backend, todos passando. `NotificationIntegrationTest` foi reescrito para e-mail, com falhas temporárias e definitivas simuladas, permissão do gerente e e-mail da reserva online. Novos: `SmtpEmailSenderTest` e verificações de e-mail na reserva, na anonimização e no plano. Frontend: typecheck, lint e build sem erros.
+
+**Ponta a ponta:** 19 verificações OK contra a stack em containers, com o backend apontando para o Mailpit só durante o teste. Inclui confirmação e cancelamento recebidos com acentos, reserva sem e-mail ou com e-mail inválido recusada (400), histórico e isolamento.
+
+**Problemas encontrados e resolvidos**
+- O evento de criação do agendamento é publicado dentro de `book()`, antes do retorno: o `contact_email` precisou ser gravado antes do evento, senão a confirmação da reserva online não entrava na fila.
+- O `.env` local aponta o backend em container para o Resend. A primeira rodada do teste ponta a ponta tentou enviar para endereços fictícios por ele e foi recusada. As duas notificações de teste foram retiradas da fila, e o teste foi refeito com o backend apontando para o Mailpit. A configuração do Resend foi restaurada no fim.
+- O roteiro ponta a ponta lia os erros de campo em `fieldErrors`, mas a API devolve `errors` (erro do roteiro; o frontend já lia `errors`).
+
+**Pendências**
+- **Resend em modo de teste:** com o remetente `onboarding@resend.dev`, o Resend só entrega ao dono da conta. Para os clientes receberem os e-mails, é preciso verificar um domínio e ajustar `MAIL_FROM` (ver `docs/deployment-free.md`).
+- Link de gestão (consultar e cancelar) ainda não vai nos e-mails: o token só existe em hash. Incluí-lo exige guardá-lo cifrado ou gerar um novo no envio.
+- Sem link de descadastro nos e-mails: o cliente pede à barbearia.
+- Decidir se o módulo WhatsApp será removido ou reativado como segundo canal.
+- Verificação visual manual das telas alteradas (Notificações, WhatsApp, reserva pública).
+
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
 - Sessão server-side em vez de JWT (revogação imediata, nada no `localStorage`).
@@ -317,3 +355,6 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 - Prazos de retenção configuráveis; padrão de 5 anos para auditoria (a confirmar juridicamente).
 - CSP estática por causa da pré-renderização parcial do Next.js (sem nonce).
 - Produção em um servidor com Docker Compose e Caddy; limites por instância até haver Bucket4j distribuído.
+- Avisos aos clientes por e-mail (SMTP), não mais pelo WhatsApp; e-mail obrigatório na reserva online (2026-12-14).
+- E-mail da reserva online guardado no agendamento (`contact_email`), sem sobrescrever o cadastro de cliente já existente.
+- Avisos sobre o próprio agendamento não pedem caixa de consentimento (execução de contrato); o consentimento de WhatsApp fica só como registro.

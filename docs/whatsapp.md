@@ -1,5 +1,7 @@
 # Guia de configuração do WhatsApp
 
+> **Fora de uso para avisos desde dezembro de 2026.** Confirmação, remarcação, cancelamento e lembretes vão aos clientes **por e-mail** (ver [architecture.md](architecture.md#notificações-por-e-mail-outbox)). As preferências e o histórico de envios ficam em **Notificações**. A integração com a Meta (conexão, modelos, webhooks e descadastro por "SAIR") continua no código para uma eventual volta do canal, mas a fila não envia mais por ela. Este guia descreve como a integração funcionava.
+
 O BarberFlow envia mensagens automáticas pela **WhatsApp Business Platform (Cloud API) da Meta**, a API oficial. Ele não usa WhatsApp Web, QR Code nem bibliotecas não oficiais.
 
 > Os nomes de menus da Meta mudam com frequência. Na dúvida, siga a documentação oficial da Cloud API (developers.facebook.com/docs/whatsapp/cloud-api).

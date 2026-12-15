@@ -176,14 +176,15 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
         assertThat(limits.path("staffUsers").asLong()).isEqualTo(2);
         assertThat(limits.path("whatsappEnabled").asBoolean()).isFalse();
 
-        // Plano sem WhatsApp: nada entra na fila, mesmo com a integração conectada.
-        connectWhatsApp(admin, shop.tenant().tenantId());
-        UUID customer = createOptedInCustomer(shop.owner(), "Cliente Sem Plano");
+        // Plano sem WhatsApp: as notificações por e-mail não dependem do plano.
+        ApiClient.Response created = shop.owner().post("/api/customers", Map.of("name", "Cliente Sem Plano",
+                "phone", uniquePhone(), "email", unique("c") + "@teste.com"));
+        UUID customer = UUID.fromString(created.json().path("id").asString());
         assertThat(staffBooking(shop.owner(), customer, shop.serviceId(), shop.barberA(), futureDate(), "10:00").status())
                 .isEqualTo(201);
         Integer queued = ownerJdbc().queryForObject("select count(*) from notification_outbox where tenant_id = ?",
                 Integer.class, shop.tenant().tenantId());
-        assertThat(queued).isZero();
+        assertThat(queued).isEqualTo(1);
     }
 
     @Test
@@ -343,7 +344,7 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
         body.put("time", "11:00");
         body.put("name", "Visitante");
         body.put("phone", uniquePhone());
-        body.put("whatsappOptIn", false);
+        body.put("email", "visitante@teste.com");
         body.put("requestId", UUID.randomUUID());
         return body;
     }

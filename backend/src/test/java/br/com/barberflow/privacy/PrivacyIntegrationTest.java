@@ -82,6 +82,8 @@ class PrivacyIntegrationTest extends IntegrationTest {
         assertThat(customer.path("anonymizedAt").isNull()).isFalse();
         Map<String, Object> row = ownerJdbc().queryForMap("select * from appointments where id = ?::uuid", appointment);
         assertThat(row.get("notes")).isNull();
+        assertThat(row.get("contact_email")).isNull();
+        assertThat(customer.path("email").isNull()).isTrue();
         assertThat(row.get("manage_token_hash")).isNull();
         assertThat(row.get("price_cents")).isNotNull();
         assertThat(visitor.post("/api/public/appointments/lookup", Map.of("token", token)).status()).isEqualTo(404);
@@ -273,7 +275,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
         body.put("time", time);
         body.put("name", name);
         body.put("phone", phone);
-        body.put("whatsappOptIn", true);
+        body.put("email", "cliente.online@teste.com");
         body.put("notes", notes);
         body.put("requestId", UUID.randomUUID());
         return body;

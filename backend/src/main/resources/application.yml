@@ -171,12 +171,11 @@ app:
     jobs-enabled: ${APP_NOTIFICATION_JOBS_ENABLED:true}
     dispatch-interval: PT5S
     reminder-interval: PT1M
-    # Até 20 envios por rodada de 5 s por instância (bem abaixo do limite da Cloud API).
+    # Até 20 e-mails por rodada de 5 s por instância. Reduza se o provedor de SMTP limitar o ritmo.
     batch-size: 20
     max-attempts: 5
     retry-delays: 1m,5m,15m,1h
     lease: 5m
-    not-ready-delay: 10m
     reminder-lateness: 1h
 
 ---

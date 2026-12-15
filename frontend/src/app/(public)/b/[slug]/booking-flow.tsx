@@ -9,7 +9,6 @@ import { BarberAvatar } from "@/components/barbers/barber-avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -279,24 +278,27 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
   const [requestId] = useState(() => crypto.randomUUID());
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [optIn, setOptIn] = useState(false);
+  const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     const digits = phone.replace(/\D/g, "");
+    const trimmedEmail = email.trim();
     const next = {
       name: name.trim().length < 2 ? "Informe seu nome." : undefined,
       phone: digits.length < 10 || digits.length > 11 ? "Informe DDD e número." : undefined,
+      email: !trimmedEmail ? "Informe seu e-mail."
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) ? "E-mail inválido." : undefined,
     };
     setErrors(next);
-    if (next.name || next.phone) return;
+    if (next.name || next.phone || next.email) return;
     try {
       const confirmation = await book.mutateAsync({ serviceId, barberId, date, time, name: name.trim(), phone,
-        whatsappOptIn: optIn, notes: notes.trim() || null, requestId });
+        email: trimmedEmail, notes: notes.trim() || null, requestId });
       onBooked(confirmation);
     } catch (err) {
       if (err instanceof ApiError && ["SLOT_UNAVAILABLE", "TOO_SOON"].includes(err.code)) {
@@ -306,6 +308,11 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
       }
       if (err instanceof ApiError && err.code === "INVALID_PHONE") {
         setErrors({ phone: err.message });
+        return;
+      }
+      const emailError = err instanceof ApiError ? err.fieldErrors.email : undefined;
+      if (emailError) {
+        setErrors({ email: emailError });
         return;
       }
       setFormError(err instanceof ApiError ? err.message : "Não foi possível concluir o agendamento.");
@@ -326,7 +333,7 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
             {errors.name && <p id="b-name-error" role="alert" className="text-sm text-destructive">{errors.name}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="b-phone">Celular (WhatsApp)</Label>
+            <Label htmlFor="b-phone">Celular</Label>
             <Input id="b-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 98888-7777"
               className="h-11" value={phone} aria-invalid={!!errors.phone}
               aria-describedby={errors.phone ? "b-phone-error" : undefined}
@@ -334,21 +341,26 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
             {errors.phone && <p id="b-phone-error" role="alert" className="text-sm text-destructive">{errors.phone}</p>}
           </div>
           <div className="grid gap-1.5">
+            <Label htmlFor="b-email">E-mail</Label>
+            <Input id="b-email" type="email" inputMode="email" autoComplete="email" placeholder="voce@exemplo.com"
+              className="h-11" value={email} maxLength={254} aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "b-email-error" : "b-email-hint"}
+              onChange={(e) => setEmail(e.target.value)} />
+            {errors.email
+              ? <p id="b-email-error" role="alert" className="text-sm text-destructive">{errors.email}</p>
+              : <p id="b-email-hint" className="text-sm text-muted-foreground">
+                  Você recebe a confirmação e os lembretes de {shop.name} neste e-mail.
+                </p>}
+          </div>
+          <div className="grid gap-1.5">
             <Label htmlFor="b-notes">Observação (opcional)</Label>
             <Textarea id="b-notes" rows={2} maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm">
-            <Checkbox checked={optIn} onCheckedChange={(c) => setOptIn(c === true)} className="mt-0.5" />
-            <span>
-              Quero receber pelo WhatsApp a confirmação e o lembrete deste e dos próximos agendamentos em {shop.name}.
-              <span className="block text-muted-foreground">Opcional. Para parar, responda SAIR a qualquer mensagem.</span>
-            </span>
-          </label>
           <Button type="submit" className="h-11 w-full text-base" disabled={book.isPending}>
             {book.isPending && <Loader2 className="animate-spin" aria-hidden />} Confirmar agendamento
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Usamos seu nome e telefone apenas para os atendimentos na barbearia.{" "}
+            Usamos seu nome, telefone e e-mail apenas para os atendimentos na barbearia.{" "}
             <Link href="/privacidade" className="underline underline-offset-4">Política de privacidade</Link>
           </p>
         </form>

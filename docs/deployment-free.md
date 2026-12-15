@@ -15,7 +15,7 @@ Navegador ──HTTPS──▶ Netlify (Next.js) ──HTTPS + segredo──▶ 
 
 | Serviço | Limite | Efeito no BarberFlow |
 |---|---|---|
-| Render Free | Dorme após 15 min sem requisições; leva cerca de 1 min para acordar. 512 MB de RAM, 750 h/mês | O primeiro acesso depois de um tempo parado pode falhar ou demorar: recarregue a página. Enquanto dorme, lembretes e envios do WhatsApp ficam parados |
+| Render Free | Dorme após 15 min sem requisições; leva cerca de 1 min para acordar. 512 MB de RAM, 750 h/mês | O primeiro acesso depois de um tempo parado pode falhar ou demorar: recarregue a página. Enquanto dorme, lembretes e e-mails aos clientes ficam parados (saem quando ele acordar, se o horário ainda não passou) |
 | Render Free | Portas SMTP padrão (25/465/587) bloqueadas | Use a porta 2587 do Resend (já configurada no `render.yaml`) |
 | Netlify Free | Funções com tempo máximo de cerca de 10 s | Com o backend dormindo, a primeira requisição pode estourar esse tempo |
 | Supabase Free | Projeto pausado após 7 dias sem atividade; 500 MB de banco | Reative pelo painel. As imagens ficam no banco, então evite muitos uploads grandes |
@@ -60,7 +60,7 @@ openssl rand -hex 32
 | `APP_FRONTEND_URL` | por enquanto `https://exemplo.netlify.app`; ajuste no passo 4 |
 | `APP_PROXY_SECRET` | o segredo gerado acima |
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` | `smtp.resend.com` / `resend` / chave de API do Resend (use uma chave só para este ambiente) |
-| `MAIL_FROM` | `BarberFlow <onboarding@resend.dev>` enquanto o domínio não estiver verificado |
+| `MAIL_FROM` | `BarberFlow <onboarding@resend.dev>` enquanto o domínio não estiver verificado. **Atenção:** com esse remetente de teste, o Resend só entrega para o e-mail dono da conta. Os avisos de agendamento aos clientes (confirmação, lembretes etc.) só chegam a outros endereços depois de verificar um domínio no Resend e usar um remetente desse domínio; até lá, eles aparecem como falha no histórico de **Notificações** |
 | `APP_BOOTSTRAP_ADMIN_EMAIL` | seu e-mail (vira o primeiro SUPER_ADMIN) |
 | `APP_CREDENTIALS_KEY` | `openssl rand -base64 32` (necessária só para conectar o WhatsApp) |
 | `META_APP_SECRET` / `META_WEBHOOK_VERIFY_TOKEN` | vazios, se não for testar o WhatsApp |

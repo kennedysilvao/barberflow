@@ -89,16 +89,18 @@ public class CustomerService {
 
     /**
      * Cliente da página pública: localiza pelo telefone ou cadastra. Um cadastro
-     * existente não tem o nome alterado (evita que terceiros renomeiem o cliente);
-     * o consentimento só é acrescentado, nunca revogado por omissão.
+     * existente não tem nome nem e-mail alterados (evita que terceiros, só com o
+     * telefone, renomeiem o cliente ou desviem os avisos dele); o e-mail só é
+     * preenchido se o cadastro ainda não tinha. O e-mail informado fica no próprio
+     * agendamento, para onde vão as notificações dele.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Customer findOrCreateForOnlineBooking(String name, String phone, boolean whatsappOptIn) {
+    public Customer findOrCreateForOnlineBooking(String name, String phone, String email) {
         Optional<Customer> existing = customers.findByPhone(phone);
         Customer customer = existing.orElseGet(() ->
-                customers.saveAndFlush(new Customer(new CustomerProfile(name, phone, null, null, null))));
-        if (whatsappOptIn) {
-            customer.setWhatsappConsent(true, ConsentSource.ONLINE_BOOKING, clock.instant());
+                customers.saveAndFlush(new Customer(new CustomerProfile(name, phone, email, null, null))));
+        if (customer.getEmail() == null && email != null) {
+            customer.fillEmail(email);
         }
         return customer;
     }

@@ -29,6 +29,10 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
     long countByStatus(TenantStatus status);
 
+    /** Somente em contexto de sistema. */
+    @Query("select t.id from Tenant t where t.status = :status")
+    List<UUID> findIdsByStatus(@Param("status") TenantStatus status);
+
     long countByCreatedAtGreaterThanEqual(Instant since);
 
     /** Somente em contexto de sistema. */

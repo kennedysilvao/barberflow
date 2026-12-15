@@ -7,8 +7,6 @@ import { api } from "@/lib/api";
 
 export type IntegrationStatus = "NOT_CONFIGURED" | "PENDING" | "CONNECTED" | "ERROR" | "DISCONNECTED";
 export type TemplatePurpose = "CONFIRMATION" | "REMINDER" | "CANCELLATION" | "RESCHEDULE";
-export type OutboxStatus = "PENDING" | "PROCESSING" | "SENT" | "FAILED" | "SKIPPED";
-export type DeliveryStatus = "ERROR" | "ACCEPTED" | "SENT" | "DELIVERED" | "READ" | "FAILED";
 
 export interface WhatsAppStatus {
   status: IntegrationStatus;
@@ -26,39 +24,6 @@ export interface WhatsAppTemplate {
   language: string;
   metaStatus: string | null;
   checkedAt: string | null;
-}
-
-export interface NotificationPreferences {
-  confirmation: boolean;
-  reschedule: boolean;
-  cancellation: boolean;
-  firstReminder: boolean;
-  firstReminderHours: number;
-  secondReminder: boolean;
-  secondReminderHours: number;
-}
-
-export interface NotificationItem {
-  id: string;
-  kind: TemplatePurpose;
-  status: OutboxStatus;
-  attempts: number;
-  detail: string | null;
-  createdAt: string;
-  processedAt: string | null;
-  nextAttemptAt: string | null;
-  appointmentId: string;
-  appointmentStartsAt: string | null;
-  customerName: string | null;
-  deliveryStatus: DeliveryStatus | null;
-  deliveryUpdatedAt: string | null;
-}
-
-export interface NotificationPage {
-  items: NotificationItem[];
-  page: number;
-  size: number;
-  total: number;
 }
 
 // ---------------------------------------------------------------- rótulos
@@ -99,43 +64,11 @@ export function templateStatusLabel(status: string | null): string {
   return TEMPLATE_STATUS_LABEL[status] ?? status;
 }
 
-const SKIP_LABEL: Record<string, string> = {
-  STALE: "O agendamento mudou antes do envio",
-  EXPIRED: "O horário já tinha passado",
-  DISABLED: "Mensagem desativada",
-  NO_CONSENT: "Cliente sem autorização para WhatsApp",
-  NOT_FOUND: "Agendamento não encontrado",
-  ACCOUNT_BLOCKED: "Barbearia bloqueada na plataforma",
-  PLAN_RESTRICTED: "O plano não inclui WhatsApp",
-};
-
-/** Situação de uma notificação em linguagem simples. */
-export function notificationLabel(item: NotificationItem): { label: string; tone: "ok" | "wait" | "bad" | "muted" } {
-  if (item.status === "SKIPPED") return { label: "Não enviada", tone: "muted" };
-  if (item.status === "FAILED") return { label: "Falhou", tone: "bad" };
-  if (item.status === "PENDING" || item.status === "PROCESSING") {
-    return { label: item.attempts > 0 || item.detail ? "Aguardando nova tentativa" : "Na fila", tone: "wait" };
-  }
-  switch (item.deliveryStatus) {
-    case "READ": return { label: "Lida", tone: "ok" };
-    case "DELIVERED": return { label: "Entregue", tone: "ok" };
-    case "FAILED": return { label: "Não entregue", tone: "bad" };
-    default: return { label: "Enviada", tone: "ok" };
-  }
-}
-
-export function notificationDetail(item: NotificationItem): string | null {
-  if (!item.detail) return null;
-  return SKIP_LABEL[item.detail] ?? item.detail;
-}
-
 // ---------------------------------------------------------------- proprietário
 
 const keys = {
   status: ["whatsapp", "status"] as const,
   templates: ["whatsapp", "templates"] as const,
-  preferences: ["notifications", "preferences"] as const,
-  history: (page: number, status: string) => ["notifications", "history", page, status] as const,
   admin: ["admin", "whatsapp"] as const,
   adminList: (q: string) => ["admin", "whatsapp", "list", q] as const,
   adminOne: (id: string) => ["admin", "whatsapp", id] as const,
@@ -163,32 +96,6 @@ export function useCheckTemplates() {
   return useMutation({
     mutationFn: () => api<WhatsAppTemplate[]>("/whatsapp/templates/check", { method: "POST" }),
     onSuccess: (data) => qc.setQueryData(keys.templates, data),
-  });
-}
-
-export function useNotificationPreferences() {
-  return useQuery({ queryKey: keys.preferences, queryFn: () => api<NotificationPreferences>("/notifications/preferences") });
-}
-
-export function useUpdateNotificationPreferences() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: NotificationPreferences) =>
-      api<NotificationPreferences>("/notifications/preferences", { method: "PUT", body: input }),
-    onSuccess: (data) => qc.setQueryData(keys.preferences, data),
-  });
-}
-
-/** Histórico de envios. `filter` "problems" mostra falhas e descartes. */
-export function useNotificationHistory(page: number, filter: "all" | "problems" | "queued") {
-  const params = new URLSearchParams({ page: String(page), size: "20" });
-  if (filter === "problems") ["FAILED", "SKIPPED"].forEach((s) => params.append("status", s));
-  if (filter === "queued") ["PENDING", "PROCESSING"].forEach((s) => params.append("status", s));
-  return useQuery({
-    queryKey: keys.history(page, filter),
-    queryFn: () => api<NotificationPage>(`/notifications?${params}`),
-    placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
   });
 }
 

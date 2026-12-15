@@ -193,29 +193,32 @@ public class AppointmentService {
             throw ApiException.unprocessable("CUSTOMER_ANONYMIZED",
                     "Os dados deste cliente foram excluídos. Cadastre-o novamente para agendar.");
         }
-        Appointment appointment = book(customer, request, AppointmentSource.STAFF);
+        Appointment appointment = book(customer, request, AppointmentSource.STAFF, null);
         return view(appointment, tenants.zone());
     }
 
     /**
      * Marcação da página pública. Fica pendente se a barbearia aprova manualmente.
      * Executa na transação do chamador (contexto do tenant resolvido pelo slug).
+     *
+     * @param contactEmail e-mail informado pelo cliente; as notificações deste agendamento vão para ele
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public OnlineBooking bookOnline(Customer customer, BookingRequest request) {
+    public OnlineBooking bookOnline(Customer customer, BookingRequest request, String contactEmail) {
         long open = appointments.countByCustomerIdAndSourceAndStatusInAndStartsAtAfter(customer.getId(),
                 AppointmentSource.ONLINE, AppointmentStatus.OPEN, clock.instant());
         if (open >= MAX_OPEN_ONLINE_BOOKINGS && existingFor(request.idempotencyKey(), customer) == null) {
             throw ApiException.unprocessable("TOO_MANY_BOOKINGS",
                     "Você já tem horários marcados. Para marcar outro, fale com a barbearia.");
         }
-        Appointment appointment = book(customer, request, AppointmentSource.ONLINE);
+        Appointment appointment = book(customer, request, AppointmentSource.ONLINE, contactEmail);
         String token = SecureTokens.newToken();
         appointment.assignManageToken(SecureTokens.sha256(token));
         return new OnlineBooking(view(appointment, tenants.zone()), token);
     }
 
-    private Appointment book(Customer customer, BookingRequest request, AppointmentSource source) {
+    private Appointment book(Customer customer, BookingRequest request, AppointmentSource source,
+                             String contactEmail) {
         Appointment existing = existingFor(request.idempotencyKey(), customer);
         if (existing != null) {
             return existing; // repetição do mesmo pedido (duplo clique, nova tentativa da rede)
@@ -234,6 +237,8 @@ public class AppointmentService {
                 ? AppointmentStatus.PENDING : AppointmentStatus.CONFIRMED;
         Appointment appointment = new Appointment(customer.getId(), barber.getId(), service, start, status, source,
                 request.notes(), source == AppointmentSource.STAFF ? currentUserId() : null, request.idempotencyKey());
+        // Antes do evento de criação: a notificação de confirmação depende do e-mail.
+        appointment.useContactEmail(contactEmail);
         saveChecked(appointment);
         record(appointment, HistoryEvent.CREATED, null, null, null,
                 source == AppointmentSource.ONLINE ? Actor.CUSTOMER : Actor.STAFF, null);

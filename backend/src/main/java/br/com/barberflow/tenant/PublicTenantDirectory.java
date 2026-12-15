@@ -2,6 +2,7 @@ package br.com.barberflow.tenant;
 
 import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
  * pública roda no contexto desse tenant, com o isolamento normal.
  */
 @Component
-@SystemAccess("A página pública não tem sessão; o slug é a única forma de identificar a barbearia.")
+@SystemAccess("A página pública e os processos em segundo plano não têm sessão; o slug ou o ID identifica a barbearia.")
 public class PublicTenantDirectory {
 
     private final TenantRepository tenants;
@@ -26,6 +27,11 @@ public class PublicTenantDirectory {
     /** A barbearia existe e está ativa? (link de gestão do cliente, notificações). */
     public boolean isActive(UUID tenantId) {
         return tenantId != null && tx.inSystem(() -> tenants.findById(tenantId).map(Tenant::isActive).orElse(false));
+    }
+
+    /** Barbearias ativas (processos em segundo plano, como os lembretes por e-mail). */
+    public List<UUID> activeIds() {
+        return tx.inSystem(() -> tenants.findIdsByStatus(TenantStatus.ACTIVE));
     }
 
     public Optional<UUID> findActiveId(String slug) {

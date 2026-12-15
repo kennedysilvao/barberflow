@@ -11,7 +11,7 @@ export default function TermsPage() {
         <h2>1. O serviço</h2>
         <p>
           O BarberFlow, operado por [razão social], CNPJ [número], oferece às barbearias um sistema online de agenda,
-          cadastro de clientes, equipe, serviços, indicadores e envio de avisos pelo WhatsApp (integração oficial da Meta).
+          cadastro de clientes, equipe, serviços, indicadores e envio de avisos de agendamento por e-mail.
         </p>
       </section>
       <section>
@@ -26,7 +26,7 @@ export default function TermsPage() {
         <h2>3. Responsabilidades da barbearia</h2>
         <ul>
           <li>Cadastrar somente dados necessários ao atendimento e mantê-los corretos.</li>
-          <li>Enviar mensagens pelo WhatsApp apenas a quem autorizou e respeitar as políticas da Meta.</li>
+          <li>Usar os e-mails dos clientes apenas para avisos sobre os agendamentos, nunca para publicidade.</li>
           <li>Responder aos pedidos dos clientes sobre seus dados, inclusive os de exclusão, nos prazos da LGPD.</li>
         </ul>
       </section>

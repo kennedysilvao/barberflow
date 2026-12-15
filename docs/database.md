@@ -53,7 +53,7 @@ Todas com RLS e FKs compostas. A migration cria a extensão `btree_gist` (extens
 | Tabela | Descrição |
 |---|---|
 | `customers` | Nome, telefone `55DDDNÚMERO` (CHECK, único por barbearia), e-mail em minúsculas, nascimento, observações. Consentimento de WhatsApp: `whatsapp_opt_in`, data e origem (`ONLINE_BOOKING` ou `STAFF`), com CHECK de consistência |
-| `appointments` | Cliente, barbeiro, serviço, início/fim (`timestamptz`), **cópia** de nome, preço e duração do serviço no momento do agendamento, status, origem (`STAFF`/`ONLINE`), observações, dados do cancelamento, `idempotency_key` (única por barbearia), `manage_token_hash` (SHA-256, único) |
+| `appointments` | Cliente, barbeiro, serviço, início/fim (`timestamptz`), **cópia** de nome, preço e duração do serviço no momento do agendamento, status, origem (`STAFF`/`ONLINE`), observações, dados do cancelamento, `idempotency_key` (única por barbearia), `manage_token_hash` (SHA-256, único), `contact_email` (V9) |
 | `appointment_status_history` | Criação, mudanças de status, remarcações (horário e barbeiro anteriores) e edições, com quem fez (equipe ou cliente) e motivo |
 
 **Conflito de horário garantido pelo banco:**
@@ -114,3 +114,9 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 - Se existirem os papéis `anon` e `authenticated` (Supabase), eles perdem todo privilégio em tabelas, sequências e funções do schema `public`, inclusive nos privilégios padrão de objetos futuros, e o `USAGE` no schema. Isso fecha a Data API do Supabase sobre tabelas globais sem RLS (`users`, `spring_session`).
 - Num PostgreSQL próprio (local, testes, servidor único) a migration não faz nada.
 - Preparação e conferência no Supabase: [`infrastructure/supabase/`](../infrastructure/supabase/) e [deployment-free.md](deployment-free.md).
+
+## V9 — Notificações por e-mail
+
+- `appointments.contact_email` (até 254, minúsculo por *check constraint*): e-mail informado pelo cliente na página pública. As notificações daquele agendamento vão para ele; agendamentos da equipe usam `customers.email`. Fica no agendamento, e não no cadastro, para que quem agenda com o telefone de um cliente existente não troque o e-mail dele. O cadastro recebe esse e-mail só se ainda não tinha um.
+- A anonimização (LGPD) apaga `contact_email` junto com as observações do agendamento.
+- `notification_outbox.last_error` ganha o motivo `NO_EMAIL` (cliente sem e-mail). `NO_CONSENT` e `PLAN_RESTRICTED` ficam só no histórico dos envios antigos pelo WhatsApp.

@@ -57,7 +57,8 @@ export interface BookingInput {
   time: string;
   name: string;
   phone: string;
-  whatsappOptIn: boolean;
+  /** Para onde vão a confirmação, os lembretes e os demais avisos deste agendamento. */
+  email: string;
   notes: string | null;
   requestId: string;
 }

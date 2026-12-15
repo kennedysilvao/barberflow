@@ -102,7 +102,8 @@ function CustomerForm({ customer, initialName, onDone }: {
           registration={register("phone")} error={formState.errors.phone} />
         <FormField label="Nascimento (opcional)" type="date" registration={register("birthDate")} error={formState.errors.birthDate} />
       </div>
-      <FormField label="E-mail (opcional)" type="email" registration={register("email")} error={formState.errors.email} />
+      <FormField label="E-mail (opcional)" type="email" registration={register("email")} error={formState.errors.email}
+        hint="Recebe por e-mail a confirmação, as remarcações, os cancelamentos e os lembretes dos agendamentos." />
       <TextareaField label="Observações (opcional)" rows={3} placeholder="Preferências, cuidados no atendimento…"
         registration={register("notes")} error={formState.errors.notes} />
       <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm">
@@ -111,7 +112,7 @@ function CustomerForm({ customer, initialName, onDone }: {
         <span>
           <span className="font-medium">O cliente autorizou mensagens pelo WhatsApp</span>
           <span className="block text-muted-foreground">
-            Confirmações e lembretes dos agendamentos. Marque só com a autorização do cliente.
+            Registro da autorização. No momento, os avisos dos agendamentos são enviados por e-mail.
           </span>
         </span>
       </label>

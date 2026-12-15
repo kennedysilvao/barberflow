@@ -6,9 +6,7 @@ import br.com.barberflow.appointment.AppointmentService;
 import br.com.barberflow.appointment.AppointmentStatus;
 import br.com.barberflow.customer.Customer;
 import br.com.barberflow.customer.CustomerService;
-import br.com.barberflow.subscription.SubscriptionService;
 import br.com.barberflow.tenant.TenantService;
-import br.com.barberflow.whatsapp.WhatsAppService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,35 +30,30 @@ import org.springframework.transaction.annotation.Transactional;
  *       quando chega a hora, sempre com o horário ATUAL do agendamento. A chave
  *       inclui o horário: remarcar gera um lembrete novo, e o antigo nunca existe.</li>
  * </ul>
- * Só entra na fila se a barbearia tem WhatsApp validado, a mensagem está ativa e o
- * cliente autorizou. Tudo é conferido de novo no momento do envio.
+ * Só entra na fila se a mensagem está ativa e o cliente tem e-mail (o informado na
+ * reserva online ou o do cadastro). Tudo é conferido de novo no momento do envio.
  */
 @Component
 public class NotificationPlanner {
 
     private final OutboxRepository outbox;
     private final NotificationService notifications;
-    private final WhatsAppService whatsApp;
     private final CustomerService customers;
     private final AppointmentService appointments;
     private final NotificationProperties properties;
     private final Clock clock;
-    private final SubscriptionService subscriptions;
     private final TenantService tenants;
 
-    public NotificationPlanner(OutboxRepository outbox, NotificationService notifications, WhatsAppService whatsApp,
-                               CustomerService customers, AppointmentService appointments,
-                               NotificationProperties properties, Clock clock,
-                SubscriptionService subscriptions, TenantService tenants) {
-        this.subscriptions = subscriptions;
-        this.tenants = tenants;
+    public NotificationPlanner(OutboxRepository outbox, NotificationService notifications, CustomerService customers,
+                               AppointmentService appointments, NotificationProperties properties, Clock clock,
+                               TenantService tenants) {
         this.outbox = outbox;
         this.notifications = notifications;
-        this.whatsApp = whatsApp;
         this.customers = customers;
         this.appointments = appointments;
         this.properties = properties;
         this.clock = clock;
+        this.tenants = tenants;
     }
 
     @EventListener
@@ -68,9 +61,13 @@ public class NotificationPlanner {
     public void onAppointmentEvent(AppointmentEvent event) {
         NotificationKind kind = kindFor(event);
         Instant now = clock.instant();
-        if (kind == null || !event.startsAt().isAfter(now) || !whatsApp.acceptsNotifications()
-                || !subscriptions.whatsappAllowed() || !notifications.preferences().enabled(kind)
-                || !customers.require(event.customerId()).isWhatsappOptIn()) {
+        if (kind == null || !event.startsAt().isAfter(now) || !tenants.current().isActive()
+                || !notifications.preferences().enabled(kind)) {
+            return;
+        }
+        boolean reachable = appointments.findInternal(event.appointmentId())
+                .map(v -> hasEmail(v.appointment(), v.customer())).orElse(false);
+        if (!reachable) {
             return;
         }
         String key = kind.name() + ":" + event.historyId();
@@ -101,8 +98,7 @@ public class NotificationPlanner {
     @Transactional
     public int planReminders(Instant now) {
         NotificationPreferences preferences = notifications.preferences();
-        if (!preferences.enabled(NotificationKind.REMINDER) || !whatsApp.acceptsNotifications()
-                || !subscriptions.whatsappAllowed() || !tenants.current().isActive()) {
+        if (!preferences.enabled(NotificationKind.REMINDER) || !tenants.current().isActive()) {
             return 0;
         }
         int created = 0;
@@ -118,9 +114,8 @@ public class NotificationPlanner {
                     .collect(Collectors.toSet()));
             for (Appointment appointment : due) {
                 Instant dueAt = appointment.getStartsAt().minus(offset);
-                Customer customer = byId.get(appointment.getCustomerId());
                 if (dueAt.isAfter(now) || appointment.getScheduleChangedAt().isAfter(dueAt)
-                        || customer == null || !customer.isWhatsappOptIn()) {
+                        || !hasEmail(appointment, byId.get(appointment.getCustomerId()))) {
                     continue;
                 }
                 String key = "REMINDER:" + minutes + ":" + appointment.getId() + ":"
@@ -133,6 +128,11 @@ public class NotificationPlanner {
             }
         }
         return created;
+    }
+
+    private static boolean hasEmail(Appointment appointment, Customer customer) {
+        return customer != null && !customer.isAnonymized()
+                && appointment.notificationEmail(customer.getEmail()) != null;
     }
 
     private static Duration min(Duration a, Duration b) {
