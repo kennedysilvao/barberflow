@@ -281,6 +281,8 @@ Ponta a ponta contra a stack em containers: 70 verificações, todas OK (painel 
 
 **Supabase configurado (2026-12-13):** projeto em us-west-2 com Postgres 17.12; `barberflow_app` criado; migrations V1 a V8 aplicadas; `verify.sql` com todas as verificações OK; login do runtime pelo Session Pooler conferido, com RLS ativo.
 
+**Troca do projeto do Supabase (2026-12-14):** novo projeto em us-east-1 (Session Pooler `aws-2-us-east-1.pooler.supabase.com:5432`). `.env.supabase` e `.env.render` (locais, fora do Git) apontam para ele; a senha do `postgres` foi apagada dos arquivos e precisa ser preenchida. Render passa para a região `virginia`, a mesma do banco. No projeto novo ainda falta rodar `setup.sql`, aplicar as migrations V1 a V9 e conferir com `verify.sql`.
+
 **Pendências**
 - Publicar o backend no Render e o frontend no Netlify seguindo `docs/deployment-free.md`; validar ponta a ponta na internet.
 - Não verificado na prática: adaptador do Netlify com Next.js 16.5 e `cacheComponents`; presença de `x-nf-client-connection-ip` nas funções do Netlify; bloqueio SMTP do Render (porta 2587 do Resend).

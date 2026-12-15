@@ -5,8 +5,8 @@ services:
     name: barberflow-backend
     runtime: docker
     plan: free
-    # Mesma região do Supabase (us-west-2 / Oregon): cada requisição faz várias consultas.
-    region: oregon
+    # Mesma região do Supabase (us-east-1 / N. Virginia): cada requisição faz várias consultas.
+    region: virginia
     branch: main
     dockerContext: ./backend
     dockerfilePath: ./infrastructure/docker/backend.Dockerfile
