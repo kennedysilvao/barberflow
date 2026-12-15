@@ -34,9 +34,6 @@ public class Tenant extends BaseEntity {
     @Column(length = 20)
     private String phone;
 
-    @Column(length = 20)
-    private String whatsapp;
-
     @Column(length = 254)
     private String email;
 
@@ -93,7 +90,6 @@ public class Tenant extends BaseEntity {
         this.legalName = p.legalName();
         this.cnpj = p.cnpj();
         this.phone = p.phone();
-        this.whatsapp = p.whatsapp();
         this.email = p.email();
         this.addressStreet = p.addressStreet();
         this.addressNumber = p.addressNumber();
@@ -132,7 +128,6 @@ public class Tenant extends BaseEntity {
     public String getLegalName() { return legalName; }
     public String getCnpj() { return cnpj; }
     public String getPhone() { return phone; }
-    public String getWhatsapp() { return whatsapp; }
     public String getEmail() { return email; }
     public String getAddressStreet() { return addressStreet; }
     public String getAddressNumber() { return addressNumber; }

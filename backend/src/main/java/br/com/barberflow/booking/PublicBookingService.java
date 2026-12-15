@@ -66,7 +66,7 @@ public class PublicBookingService {
     public record PublicHours(int weekday, LocalTime start, LocalTime end) {}
 
     public record PublicBarbershop(String slug, String name, String description, String logoUrl, String phone,
-                                   String whatsapp, Address address, String timezone, LocalDate today,
+                                   Address address, String timezone, LocalDate today,
                                    BookingPolicy policy, List<PublicHours> businessHours,
                                    List<PublicService> services, List<PublicBarber> barbers) {}
 
@@ -142,7 +142,7 @@ public class PublicBookingService {
                     .map(d -> new PublicHours(d.weekday().getValue(), d.hours().start(), d.hours().end()))
                     .toList();
             return new PublicBarbershop(tenant.getSlug(), tenant.getTradeName(), tenant.getDescription(),
-                    mediaUrl(tenant.getSlug(), tenant.getLogoMediaId()), tenant.getPhone(), tenant.getWhatsapp(),
+                    mediaUrl(tenant.getSlug(), tenant.getLogoMediaId()), tenant.getPhone(),
                     new Address(tenant.getAddressStreet(), tenant.getAddressNumber(), tenant.getAddressComplement(),
                             tenant.getAddressDistrict(), tenant.getCity(), tenant.getState()),
                     tenant.getTimezone(), LocalDate.now(zone),
@@ -183,23 +183,24 @@ public class PublicBookingService {
         }
         UUID tenantId = directory.findActiveId(slug).orElseThrow(() -> ApiException.notFound("Barbearia"));
         String phone = Phones.requireBr(form.phone());
-        if (!limiter.tryConsume("booking:phone:" + tenantId + ":" + phone, limits.bookingsPerPhone(), limits.bookingWindow())) {
+        if (!limiter.tryConsume("booking:email:" + tenantId + ":" + form.email(), limits.bookingsPerEmail(),
+                limits.bookingWindow())) {
             throw tooMany();
         }
         BookingRequest request = new BookingRequest(form.serviceId(), form.barberId(), form.date(), form.time(),
                 form.notes(), form.requestId());
         Supplier<Confirmation> work = () -> tx.inTenant(tenantId, () -> {
             Customer customer = customers.findOrCreateForOnlineBooking(form.name(), phone, form.email());
-            OnlineBooking booking = appointments.bookOnline(customer, request, form.email());
+            OnlineBooking booking = appointments.bookOnline(customer, request);
             CustomerAppointment summary = appointments.forCustomer(booking.view().appointment().getId());
             return new Confirmation(toCustomerBooking(summary), booking.manageToken());
         });
         try {
             return work.get();
         } catch (DataIntegrityViolationException e) {
-            // Primeiro agendamento simultâneo do mesmo telefone: o outro pedido criou o
+            // Primeiro agendamento simultâneo do mesmo e-mail: o outro pedido criou o
             // cliente. Uma nova tentativa (transação nova) o encontra.
-            if (!String.valueOf(e.getMostSpecificCause().getMessage()).contains("customers_phone_uk")) {
+            if (!String.valueOf(e.getMostSpecificCause().getMessage()).contains("customers_email_uk")) {
                 throw e;
             }
             return work.get();

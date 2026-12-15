@@ -72,8 +72,7 @@ class NotificationMailer {
     }
 
     private static String contact(Tenant tenant) {
-        String phone = tenant.getWhatsapp() != null ? tenant.getWhatsapp() : tenant.getPhone();
-        return oneLine(phone); // texto livre, como a barbearia cadastrou
+        return oneLine(tenant.getPhone()); // texto livre, como a barbearia cadastrou
     }
 
     private static String address(Tenant t) {

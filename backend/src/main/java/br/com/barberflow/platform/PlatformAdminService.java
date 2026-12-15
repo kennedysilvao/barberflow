@@ -19,9 +19,6 @@ import br.com.barberflow.tenant.TenantStatus;
 import br.com.barberflow.user.TenantRole;
 import br.com.barberflow.user.TenantUser;
 import br.com.barberflow.user.TenantUserRepository;
-import br.com.barberflow.whatsapp.WhatsAppDirectory;
-import br.com.barberflow.whatsapp.WhatsAppDirectory.IntegrationSummary;
-import br.com.barberflow.whatsapp.WhatsAppDirectory.PlatformTotals;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,21 +39,18 @@ import org.springframework.stereotype.Service;
 public class PlatformAdminService {
 
     static final Duration RECENT = Duration.ofDays(30);
-    static final Duration FAILURE_WINDOW = Duration.ofDays(7);
 
-    public record TenantRow(Tenant tenant, SubscriptionView subscription, Usage usage,
-                            IntegrationSummary whatsapp, long whatsappFailures) {}
+    public record TenantRow(Tenant tenant, SubscriptionView subscription, Usage usage) {}
 
     public record TenantDetail(TenantRow row, List<TenantUser> owners, PlanUsage planUsage) {}
 
     public record Overview(TenantAdministration.Counts tenants, Map<SubscriptionStatus, Long> subscriptions,
-                           List<PlanCatalog.PlanUsage> plans, PlatformMetrics.Totals totals, PlatformTotals whatsapp,
+                           List<PlanCatalog.PlanUsage> plans, PlatformMetrics.Totals totals,
                            List<TenantRow> latest) {}
 
     private final TenantAdministration tenants;
     private final PlanCatalog plans;
     private final PlatformMetrics metrics;
-    private final WhatsAppDirectory whatsApp;
     private final RegistrationService registration;
     private final PasswordResetService passwords;
     private final PlanUsageService planUsage;
@@ -66,7 +60,7 @@ public class PlatformAdminService {
     private final Clock clock;
 
     public PlatformAdminService(TenantAdministration tenants, PlanCatalog plans, PlatformMetrics metrics,
-                                WhatsAppDirectory whatsApp, RegistrationService registration,
+                                RegistrationService registration,
                                 PasswordResetService passwords, PlanUsageService planUsage,
                                 TenantUserRepository memberships, TenantTransactions tx, AuditService audit,
                                 Clock clock) {
@@ -74,7 +68,6 @@ public class PlatformAdminService {
         this.tenants = tenants;
         this.plans = plans;
         this.metrics = metrics;
-        this.whatsApp = whatsApp;
         this.registration = registration;
         this.passwords = passwords;
         this.planUsage = planUsage;
@@ -89,7 +82,7 @@ public class PlatformAdminService {
         List<TenantRow> latest = rows(tenants.search("", null,
                 PageRequest.of(0, 5, Sort.by("createdAt").descending())).getContent());
         return new Overview(tenants.counts(recent), plans.countByStatus(), plans.plans(), metrics.totals(recent),
-                whatsApp.totals(now.minus(FAILURE_WINDOW)), latest);
+                latest);
     }
 
     public Page<TenantRow> search(String query, TenantStatus status, Pageable pageable) {
@@ -159,11 +152,8 @@ public class PlatformAdminService {
         List<UUID> ids = page.stream().map(Tenant::getId).toList();
         Map<UUID, SubscriptionView> subs = plans.subscriptions(ids);
         Map<UUID, Usage> usage = metrics.usage(ids, now.minus(RECENT));
-        Map<UUID, IntegrationSummary> integrations = whatsApp.summaries(ids);
-        Map<UUID, Long> failures = whatsApp.failureCounts(ids, now.minus(FAILURE_WINDOW));
         return page.stream().map(t -> new TenantRow(t, subs.get(t.getId()),
-                usage.getOrDefault(t.getId(), Usage.EMPTY), integrations.get(t.getId()),
-                failures.getOrDefault(t.getId(), 0L))).toList();
+                usage.getOrDefault(t.getId(), Usage.EMPTY))).toList();
     }
 
     private static UUID admin() {

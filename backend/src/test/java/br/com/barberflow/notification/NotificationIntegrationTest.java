@@ -36,7 +36,7 @@ class NotificationIntegrationTest extends IntegrationTest {
     @Autowired
     private TenantTransactions tx;
 
-    /** Barbearia aberta (sem WhatsApp) e um cliente com e-mail. */
+    /** Barbearia aberta e um cliente com e-mail. */
     private record Scenario(Shop shop, UUID customer, String email) {}
 
     private Scenario scenario() {
@@ -77,7 +77,7 @@ class NotificationIntegrationTest extends IntegrationTest {
         assertThat(item.path("status").asString()).isEqualTo("SENT");
         assertThat(item.path("customerName").asString()).isEqualTo("Carla Souza");
         assertThat(item.path("appointmentId").asString()).isEqualTo(id);
-        assertThat(item.path("deliveryStatus").isNull()).isTrue();
+        assertThat(item.has("deliveryStatus")).isFalse();
 
         // Outra barbearia não vê o histórico desta.
         assertThat(scenario().shop().owner().get("/api/notifications").json().path("total").asLong()).isZero();

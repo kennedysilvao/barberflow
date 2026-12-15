@@ -36,25 +36,16 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 
 | Área | Medida |
 |---|---|
-| Rotas públicas | Barbearia identificada pelo slug **no servidor**. Limites por IP (navegação 300/5 min, consultas por token 30/10 min, reservas 10/h) e por telefone (5 reservas/h). Até 3 agendamentos online em aberto por cliente |
+| Rotas públicas | Barbearia identificada pelo slug **no servidor**. Limites por IP (navegação 300/5 min, consultas por token 30/10 min, reservas 10/h) e por e-mail (5 reservas/h). Até 3 agendamentos online em aberto por cliente |
 | Link de gestão do cliente | Token de 256 bits; só o hash SHA-256 no banco; exibido uma única vez; trafega no fragmento da URL e no corpo de POST, nunca na query string |
-| Minimização | A página pública não expõe telefone de barbeiros nem imagens fora do logo e fotos de barbeiros ativos. Agendar online não sobrescreve o nome de um cliente já cadastrado (evita alterar dados de terceiros sabendo só o telefone) |
-| Consentimento de WhatsApp | Caixa opcional e desmarcada. Registra data e origem. Uma reserva sem a caixa marcada **não** revoga um consentimento anterior |
+| Minimização | A página pública não expõe telefone de barbeiros nem imagens fora do logo e fotos de barbeiros ativos. Agendar online não sobrescreve nome nem telefone de um cliente já cadastrado (evita alterar dados de terceiros sabendo só o e-mail) |
 | Permissões | `CUSTOMERS_VIEW` removida. O barbeiro vê só os próprios agendamentos, com nome, telefone e observações do cliente necessários ao atendimento; não acessa a lista de clientes nem cria agendamentos |
 | Integridade | Conflito de horário impedido no banco (*exclusion constraint*); FKs compostas para cliente, barbeiro e serviço; testes cross-tenant para todos os endpoints novos |
 | Auditoria | Cadastro e alteração de clientes; histórico próprio de cada agendamento (quem criou, remarcou, mudou status ou cancelou, e motivo) |
 
 ## Implementado (Fase 4)
 
-| Área | Medida |
-|---|---|
-| Credenciais da Meta | Access token criptografado com AES-256-GCM (chave `APP_CREDENTIALS_KEY` fora do banco; ID da barbearia como dado autenticado). Somente escrita: nenhuma resposta, log ou auditoria contém o token. Enviado à Meta só no header `Authorization`, nunca na URL. Desconectar apaga token e IDs |
-| Quem configura | Somente SUPER_ADMIN grava credenciais. O proprietário (`WHATSAPP_MANAGE`) configura modelos e mensagens. Gerente e barbeiro não acessam |
-| Webhooks | Assinatura `X-Hub-Signature-256` (HMAC-SHA256 do corpo bruto com o App Secret), comparação em tempo constante; 401 sem assinatura válida; limite de 512 KB; desafio de verificação aceito só com o token configurado e devolvido só se for alfanumérico. A barbearia vem do `phone_number_id` cadastrado. Sem CSRF (não há cookie), protegido pela assinatura |
-| Consentimento | Mensagens só para clientes com autorização registrada, conferida ao entrar na fila e de novo no envio. Retirar a autorização no cadastro do cliente bloqueia os envios pendentes |
-| Minimização | Não são guardados o texto das mensagens nem o conteúdo recebido. `whatsapp_messages` não guarda telefone. Parâmetros usam só o primeiro nome do cliente |
-| Regras da Meta | Somente modelos aprovados (permitidos fora da janela de 24 h). Erros de limite são tratados com nova tentativa e espera crescente; tentativas limitadas |
-| Auditoria | Configuração, validação e desconexão do WhatsApp; alteração de modelos e de preferências |
+A integração com o WhatsApp (credenciais da Meta criptografadas, webhooks assinados, consentimento e descadastro) foi removida em dezembro de 2026 (migration V10). Ficou a fila de notificações, hoje por e-mail. O telefone do cliente serve só para contato.
 
 ## Implementado (Fase 5)
 
@@ -81,13 +72,11 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 | Área | Medida |
 |---|---|
 | Direitos do titular | O cliente pede a exclusão pelo link do agendamento, sem login (10 pedidos/h por IP; repetir não duplica). O proprietário (`CUSTOMER_DATA_ERASE`) atende ou recusa com motivo. A tela informa o prazo de 15 dias. Pedidos, conclusão e recusa ficam na auditoria, sem o dado removido |
-| Anonimização | Remove nome, telefone, e-mail, nascimento, observações, autorização de WhatsApp, observações e motivos do cliente nos agendamentos, token do link de gestão e a conversa do WhatsApp. Uma *check constraint* impede dado pessoal em cliente anonimizado. Só é permitida sem agendamento em aberto no futuro |
-| Descadastro | Responder "SAIR" (ou PARAR, STOP, DESCADASTRAR...) no WhatsApp retira a autorização e cancela os envios pendentes. O texto recebido é lido só em memória. A página de agendamento informa essa opção |
+| Anonimização | Remove nome, telefone, e-mail, nascimento, observações, observações e motivos do cliente nos agendamentos e o token do link de gestão. Uma *check constraint* impede dado pessoal em cliente anonimizado. Só é permitida sem agendamento em aberto no futuro |
 | Retenção | Limpeza diária automática (ver tabela abaixo). Pode ser desligada com `APP_RETENTION_ENABLED=false` (ex.: durante uma investigação) |
 | Limite geral da API | 600 requisições/min por usuário autenticado; acima disso 429 com `Retry-After`. Comprovado na cadeia real de filtros |
-| Chave de credenciais | Rotação sem reconfigurar integrações: a chave antiga em `APP_CREDENTIALS_KEY_PREVIOUS`, a nova em `APP_CREDENTIALS_KEY`; na inicialização os tokens são recifrados. Token que não abre com nenhuma das duas gera alerta (sem o token) |
 | CSP | `Content-Security-Policy` em todas as páginas (ver decisão em [architecture.md](architecture.md)), além de `X-Frame-Options`, `nosniff`, `Referrer-Policy` e `Permissions-Policy` |
-| Produção | No perfil `prod`, o backend **não sobe** com cookie sem `Secure` ou com `APP_FRONTEND_URL` sem HTTPS, e avisa no log se faltar SMTP real, chave de credenciais ou segredos da Meta. Cookie `XSRF-TOKEN` também `Secure`. Desligamento gracioso (termina as requisições em andamento) |
+| Produção | No perfil `prod`, o backend **não sobe** com cookie sem `Secure` ou com `APP_FRONTEND_URL` sem HTTPS, e avisa no log se o SMTP for de testes. Cookie `XSRF-TOKEN` também `Secure`. Desligamento gracioso (termina as requisições em andamento) |
 | Borda | Caddy com HTTPS automático, HSTS, `/actuator` bloqueado, header `Server` removido e `X-Forwarded-For` sobrescrito com o IP real (resolve a pendência das fases anteriores). Só o Caddy publica portas |
 | Backups | `pg_dump` diário validado, arquivo com permissão 600, retenção de 14 dias. Restauração exige `--confirmar` e reaplica os privilégios do usuário de runtime |
 | Revisão multi-tenant | Teste que lista **todas** as 99 rotas e exige que cada uma seja pública, só da plataforma, só da própria sessão ou coberta por um teste cross-tenant nomeado. Rota nova sem classificação quebra o build. Todas as rotas não públicas respondem 401 sem sessão, e as de plataforma 403 para o proprietário |
@@ -97,8 +86,6 @@ Este documento registra as medidas **implementadas** e as **pendentes**, por fas
 
 | Dado | Prazo | Depois disso |
 |---|---|---|
-| Registro de mensagens do WhatsApp (tipo, status, sem texto) | 365 dias | Apagado |
-| Conversa (telefone e horário da última mensagem recebida) | 30 dias sem mensagem nova | Apagada |
 | Fila de envios já concluída, descartada ou com falha | 90 dias | Apagada |
 | Links de redefinição de senha e convites vencidos ou usados | 30 dias após vencerem | Apagados |
 | Auditoria e pedidos de exclusão já resolvidos | 5 anos | Apagados |
@@ -109,16 +96,15 @@ Os prazos ficam em `application.yml` (`app.privacy`) e precisam ser confirmados 
 
 ## Notificações por e-mail (dezembro de 2026)
 
-Os avisos aos clientes (confirmação, remarcação, cancelamento e lembretes) passaram do WhatsApp para o e-mail. As regras de consentimento e de descadastro do WhatsApp (Fases 4 e 7) continuam no código, mas não se aplicam aos e-mails.
+Os avisos aos clientes (confirmação, remarcação, cancelamento e lembretes) passaram do WhatsApp para o e-mail; depois a integração com o WhatsApp foi removida (V10).
 
 | Área | Medida |
 |---|---|
-| Para onde vai | O e-mail informado na página pública fica no agendamento (`contact_email`). Quem agenda com o telefone de um cliente existente **não** troca o e-mail do cadastro, para não desviar os avisos dos outros agendamentos. O cadastro só recebe o e-mail se ainda não tinha um |
+| Para onde vai | O e-mail do cadastro do cliente. Na reserva online, o e-mail identifica o cliente (único por barbearia): um cadastro existente é reaproveitado sem trocar nome nem telefone. O telefone não identifica ninguém e pode se repetir |
 | Conteúdo | Primeiro nome, barbearia, serviço, data, horário, profissional, endereço e telefone da barbearia. Sem token de gestão nem dados de outros clientes. O texto não é guardado. Assunto e campos sem quebras de linha (sem injeção de cabeçalho) |
 | Logs | Falhas de envio registram só a barbearia, o ID da notificação e se a falha é definitiva; nunca o destinatário nem o corpo |
 | Validação | E-mail obrigatório e validado (`@Email`, até 254) na reserva online; gravado em minúsculas |
 | Base legal | Avisos sobre o próprio agendamento: execução de contrato / procedimentos preliminares. Não exige caixa de consentimento. Os e-mails não podem ser usados para publicidade (termos de uso) |
-| Anonimização | Apaga também o `contact_email` dos agendamentos do cliente |
 | Permissão | `NOTIFICATIONS_MANAGE`, só o proprietário |
 
 ## Pendências conhecidas
@@ -128,7 +114,7 @@ Os avisos aos clientes (confirmação, remarcação, cancelamento e lembretes) p
 | Limites em memória | O rate limiting vale por instância. Antes de rodar mais de uma instância do backend, usar o backend distribuído do Bucket4j (PostgreSQL ou Redis) |
 | Textos jurídicos | /privacidade e /termos são **modelos**: preencher razão social, CNPJ, endereço e contato do encarregado, e revisar com assessoria jurídica antes do uso comercial |
 | Link de gestão nos e-mails | O link de gestão é exibido ao cliente só na hora da reserva; o token fica só em hash. Para incluí-lo nos e-mails seria preciso guardá-lo cifrado ou gerar um novo no envio |
-| Descadastro dos e-mails | Não há link de descadastro: o cliente pede à barbearia, que apaga o e-mail do cadastro (o `contact_email` de um agendamento online continua valendo para aquele agendamento) |
+| Descadastro dos e-mails | Não há link de descadastro: o cliente pede à barbearia, que apaga o e-mail do cadastro |
 | Pedido de exclusão sem agendamento online | Clientes cadastrados só pela equipe pedem a exclusão à barbearia, que a executa pela ficha do cliente |
 | Base legal e prazos | Confirmar com assessoria jurídica (ver tabela abaixo) |
 
@@ -142,13 +128,9 @@ Os avisos aos clientes (confirmação, remarcação, cancelamento e lembretes) p
 | Dados cadastrais da barbearia (podem incluir dados do titular, se MEI) | Prestação do serviço | Execução de contrato |
 | Nome, telefone, e-mail, nascimento e observações de clientes | Agendamento e atendimento | Execução de contrato / procedimentos preliminares |
 | E-mail informado na reserva online e e-mails de aviso (enviados ao provedor de SMTP; texto não guardado) | Avisos sobre o próprio agendamento | Execução de contrato / procedimentos preliminares |
-| Consentimento de WhatsApp (data e origem) | Comprovar o consentimento para mensagens | Consentimento |
 | Histórico de agendamentos | Agenda e histórico do cliente | Execução de contrato / legítimo interesse |
-| Mensagens enviadas pelo WhatsApp (tipo, modelo, status de entrega; sem texto nem telefone) | Comprovar e acompanhar os avisos | Consentimento |
 | Nome do cliente no relatório CSV exportado pela equipe | Gestão da barbearia (arquivo fica sob responsabilidade de quem exporta) | Legítimo interesse |
-| Telefone e horário da última mensagem recebida do cliente (sem conteúdo) | Regra da janela de atendimento da Meta | Legítimo interesse |
-| Nome, telefone e dados do agendamento enviados à Meta no momento do envio | Entrega da mensagem (Meta como operadora) | Consentimento |
-| IP e telefone (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |
+| IP e e-mail (somente em memória, para limites) | Proteção contra abuso | Legítimo interesse |
 | ID do usuário em logs de auditoria | Segurança e responsabilização | Legítimo interesse / obrigação legal |
 | Pedidos de exclusão (cliente, origem, datas, situação e motivo da recusa) | Comprovar o atendimento dos direitos do titular | Obrigação legal |
 

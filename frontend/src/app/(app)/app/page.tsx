@@ -29,10 +29,9 @@ export default function HomePage() {
         />
         <div className="grid gap-4 sm:grid-cols-2">
           {[
-            { href: "/app/plataforma", title: "Visão geral", text: "Indicadores de todas as barbearias, assinaturas e WhatsApp." },
+            { href: "/app/plataforma", title: "Visão geral", text: "Indicadores de todas as barbearias e assinaturas." },
             { href: "/app/plataforma/barbearias", title: "Barbearias", text: "Cadastrar, editar, bloquear e reativar; assinatura e acessos." },
-            { href: "/app/plataforma/planos", title: "Planos e limites", text: "Barbeiros, acessos e WhatsApp incluídos em cada plano." },
-            { href: "/app/plataforma/whatsapp", title: "WhatsApp das barbearias", text: "Configuração assistida da Cloud API e falhas de envio." },
+            { href: "/app/plataforma/planos", title: "Planos e limites", text: "Barbeiros e acessos incluídos em cada plano." },
           ].map((c) => (
             <Card key={c.href}>
               <CardHeader>

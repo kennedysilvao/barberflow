@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { FormField } from "@/components/form/form-field";
 import { AdminOnly } from "@/components/platform/admin-only";
 import { SubscriptionBadge, TenantStatusBadge } from "@/components/platform/badges";
-import { IntegrationBadge } from "@/components/whatsapp/badges";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -79,12 +78,11 @@ function TenantList() {
                   <th scope="col" className="px-4 py-3 font-medium">Plano</th>
                   <th scope="col" className="hidden px-4 py-3 text-right font-medium md:table-cell">Acessos</th>
                   <th scope="col" className="hidden px-4 py-3 text-right font-medium md:table-cell">Agend. (30 dias)</th>
-                  <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">WhatsApp</th>
                 </tr>
               </thead>
               <tbody>
                 {data.items.length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Nenhuma barbearia encontrada.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Nenhuma barbearia encontrada.</td></tr>
                 )}
                 {data.items.map((t) => (
                   <tr key={t.id} className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
@@ -101,12 +99,6 @@ function TenantList() {
                     </td>
                     <td className="hidden px-4 py-3 text-right tabular-nums md:table-cell">{t.usage.activeUsers}</td>
                     <td className="hidden px-4 py-3 text-right tabular-nums md:table-cell">{t.usage.appointmentsLast30Days}</td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <IntegrationBadge status={t.whatsapp.status ?? "NOT_CONFIGURED"} />
-                      {t.whatsapp.failuresLast7Days > 0 && (
-                        <p className="mt-1 text-xs text-destructive">{t.whatsapp.failuresLast7Days} falha(s) em 7 dias</p>
-                      )}
-                    </td>
                   </tr>
                 ))}
               </tbody>

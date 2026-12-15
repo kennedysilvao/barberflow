@@ -65,15 +65,15 @@ public class CustomerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Cadastra um cliente (telefone único na barbearia)")
+    @Operation(summary = "Cadastra um cliente (e-mail único na barbearia, quando informado)")
     public CustomerResponse create(@Valid @RequestBody CustomerRequest req) {
-        return CustomerResponse.of(service.create(req.toProfile(), req.optIn()));
+        return CustomerResponse.of(service.create(req.toProfile()));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Atualiza um cliente")
     public CustomerResponse update(@PathVariable UUID id, @Valid @RequestBody CustomerRequest req) {
-        return CustomerResponse.of(service.update(id, req.toProfile(), req.optIn()));
+        return CustomerResponse.of(service.update(id, req.toProfile()));
     }
 
     public record CustomerRequest(
@@ -81,12 +81,7 @@ public class CustomerController {
             @NotBlank(message = "Informe o telefone.") @Size(max = 25) String phone,
             @Email(message = "E-mail inválido.") @Size(max = 254) String email,
             @PastOrPresent(message = "Data de nascimento inválida.") LocalDate birthDate,
-            @Size(max = 1000, message = "Use no máximo 1000 caracteres.") String notes,
-            Boolean whatsappOptIn) {
-
-        boolean optIn() {
-            return Boolean.TRUE.equals(whatsappOptIn);
-        }
+            @Size(max = 1000, message = "Use no máximo 1000 caracteres.") String notes) {
 
         CustomerProfile toProfile() {
             if (birthDate != null && birthDate.isBefore(LocalDate.of(1900, 1, 1))) {
@@ -99,12 +94,10 @@ public class CustomerController {
 
 
     public record CustomerResponse(UUID id, String name, String phone, String email, LocalDate birthDate,
-                                   String notes, boolean whatsappOptIn, Instant whatsappOptInAt,
-                                   ConsentSource whatsappOptInSource, Instant createdAt, Instant anonymizedAt) {
+                                   String notes, Instant createdAt, Instant anonymizedAt) {
         public static CustomerResponse of(Customer c) {
             return new CustomerResponse(c.getId(), c.getName(), c.getPhone(), c.getEmail(), c.getBirthDate(),
-                    c.getNotes(), c.isWhatsappOptIn(), c.getWhatsappOptInAt(), c.getWhatsappOptInSource(),
-                    c.getCreatedAt(), c.getAnonymizedAt());
+                    c.getNotes(), c.getCreatedAt(), c.getAnonymizedAt());
         }
     }
 

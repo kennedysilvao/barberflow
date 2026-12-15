@@ -13,7 +13,6 @@ import br.com.barberflow.subscription.SubscriptionStatus;
 import br.com.barberflow.tenant.TenantController.UpdateTenantRequest;
 import br.com.barberflow.tenant.TenantStatus;
 import br.com.barberflow.user.TenantUser;
-import br.com.barberflow.whatsapp.IntegrationStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -61,7 +60,7 @@ public class PlatformController {
     }
 
     @GetMapping("/tenants")
-    @Operation(summary = "Barbearias com plano, uso e situação do WhatsApp (busca por nome, endereço ou e-mail)")
+    @Operation(summary = "Barbearias com plano e uso (busca por nome, endereço ou e-mail)")
     public PageResponse<TenantRowResponse> tenants(@RequestParam(required = false) String q,
                                                    @RequestParam(required = false) TenantStatus status,
                                                    @RequestParam(defaultValue = "0") int page,
@@ -148,11 +147,10 @@ public class PlatformController {
 
     public record PageResponse<T>(List<T> items, int page, int size, long totalItems, int totalPages) {}
 
-    public record PlanSummary(UUID id, String code, String name, Integer maxBarbers, Integer maxStaffUsers,
-                              boolean whatsappEnabled) {
+    public record PlanSummary(UUID id, String code, String name, Integer maxBarbers, Integer maxStaffUsers) {
         static PlanSummary of(SubscriptionPlan p) {
             return p == null ? null : new PlanSummary(p.getId(), p.getCode(), p.getName(), p.getMaxBarbers(),
-                    p.getMaxStaffUsers(), p.isWhatsappEnabled());
+                    p.getMaxStaffUsers());
         }
     }
 
@@ -167,31 +165,24 @@ public class PlatformController {
 
     public record UsageResponse(long activeUsers, long activeBarbers, long appointments, long appointmentsLast30Days) {}
 
-    public record WhatsAppResponse(IntegrationStatus status, String displayPhoneNumber, long failuresLast7Days) {}
-
     public record TenantRowResponse(UUID id, String tradeName, String slug, String email, TenantStatus status,
-                                    Instant createdAt, SubscriptionResponse subscription, UsageResponse usage,
-                                    WhatsAppResponse whatsapp) {
+                                    Instant createdAt, SubscriptionResponse subscription, UsageResponse usage) {
         static TenantRowResponse of(TenantRow r) {
             var t = r.tenant();
             var u = r.usage();
             return new TenantRowResponse(t.getId(), t.getTradeName(), t.getSlug(), t.getEmail(), t.getStatus(),
                     t.getCreatedAt(), SubscriptionResponse.of(r.subscription()),
-                    new UsageResponse(u.activeUsers(), u.activeBarbers(), u.appointments(), u.appointmentsRecent()),
-                    new WhatsAppResponse(r.whatsapp() == null ? null : r.whatsapp().status(),
-                            r.whatsapp() == null ? null : r.whatsapp().displayPhoneNumber(), r.whatsappFailures()));
+                    new UsageResponse(u.activeUsers(), u.activeBarbers(), u.appointments(), u.appointmentsRecent()));
         }
     }
 
     public record OwnerResponse(UUID userId, String fullName, String email, Instant lastLoginAt) {}
 
-    public record LimitsResponse(Integer maxBarbers, long activeBarbers, Integer maxStaffUsers, long staffUsers,
-                                 boolean whatsappEnabled) {
+    public record LimitsResponse(Integer maxBarbers, long activeBarbers, Integer maxStaffUsers, long staffUsers) {
         static LimitsResponse of(PlanUsage u) {
             var plan = u.current().map(c -> c.plan()).orElse(null);
             return new LimitsResponse(plan == null ? null : plan.getMaxBarbers(), u.activeBarbers(),
-                    plan == null ? null : plan.getMaxStaffUsers(), u.staffUsers(),
-                    plan == null || plan.isWhatsappEnabled());
+                    plan == null ? null : plan.getMaxStaffUsers(), u.staffUsers());
         }
     }
 
@@ -221,13 +212,11 @@ public class PlatformController {
     public record OverviewResponse(Map<TenantStatus, Long> tenantsByStatus, long tenantsLast30Days,
                                    Map<SubscriptionStatus, Long> subscriptionsByStatus, List<PlanCount> plans,
                                    long activeUsers, long activeBarbers, long appointmentsLast30Days,
-                                   Map<IntegrationStatus, Long> whatsappByStatus, long whatsappFailuresLast7Days,
                                    List<TenantRowResponse> latestTenants) {
         static OverviewResponse of(Overview o) {
             return new OverviewResponse(o.tenants().byStatus(), o.tenants().createdSince(), o.subscriptions(),
                     o.plans().stream().map(p -> new PlanCount(p.plan().getId(), p.plan().getName(), p.tenants())).toList(),
                     o.totals().activeUsers(), o.totals().activeBarbers(), o.totals().appointmentsRecent(),
-                    o.whatsapp().integrations(), o.whatsapp().failures(),
                     o.latest().stream().map(TenantRowResponse::of).toList());
         }
     }

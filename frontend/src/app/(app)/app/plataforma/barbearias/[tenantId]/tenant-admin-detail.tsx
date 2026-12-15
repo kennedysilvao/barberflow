@@ -5,14 +5,13 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, ExternalLink, Loader2, Lock, Mail, MessageCircle, Unlock } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Lock, Mail, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { FormField } from "@/components/form/form-field";
 import { AdminOnly } from "@/components/platform/admin-only";
 import { SubscriptionBadge, TenantStatusBadge } from "@/components/platform/badges";
-import { IntegrationBadge } from "@/components/whatsapp/badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,40 +64,20 @@ function Detail({ tenantId }: { tenantId: string }) {
 
       <StatusCard data={d} tenantId={tenantId} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Uso e limites</CardTitle>
-            <CardDescription>Limites valem para novos cadastros; o que já existe é mantido.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <Info label="Barbeiros ativos" value={usageText(d.limits.activeBarbers, d.limits.maxBarbers)} />
-              <Info label="Acessos da equipe" value={usageText(d.limits.staffUsers, d.limits.maxStaffUsers)} />
-              <Info label="Agendamentos (total)" value={String(s.usage.appointments)} />
-              <Info label="Agendamentos (30 dias)" value={String(s.usage.appointmentsLast30Days)} />
-              <Info label="WhatsApp no plano" value={d.limits.whatsappEnabled ? "Incluído" : "Não incluído"} />
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <div className="space-y-1.5">
-              <CardTitle>WhatsApp</CardTitle>
-              <CardDescription>{s.whatsapp.displayPhoneNumber ?? "Sem número conectado"}</CardDescription>
-            </div>
-            <IntegrationBadge status={s.whatsapp.status ?? "NOT_CONFIGURED"} />
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p className={s.whatsapp.failuresLast7Days > 0 ? "text-destructive" : "text-muted-foreground"}>
-              {s.whatsapp.failuresLast7Days} falha(s) de envio nos últimos 7 dias.
-            </p>
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/app/plataforma/whatsapp/${tenantId}`}><MessageCircle aria-hidden /> Configurar WhatsApp</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Uso e limites</CardTitle>
+          <CardDescription>Limites valem para novos cadastros; o que já existe é mantido.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+            <Info label="Barbeiros ativos" value={usageText(d.limits.activeBarbers, d.limits.maxBarbers)} />
+            <Info label="Acessos da equipe" value={usageText(d.limits.staffUsers, d.limits.maxStaffUsers)} />
+            <Info label="Agendamentos (total)" value={String(s.usage.appointments)} />
+            <Info label="Agendamentos (30 dias)" value={String(s.usage.appointmentsLast30Days)} />
+          </dl>
+        </CardContent>
+      </Card>
 
       <SubscriptionForm key={`${s.subscription?.plan?.id}-${s.subscription?.status}`} data={d} tenantId={tenantId} />
       <AccessCard data={d} tenantId={tenantId} />
@@ -416,7 +395,7 @@ function ProfileForm({ data, tenantId }: { data: TenantDetail; tenantId: string 
       // O PUT substitui todos os dados cadastrais: os campos não exibidos aqui são reenviados como estão.
       await update.mutateAsync({
         tradeName: v.tradeName.trim(), legalName: empty(v.legalName), cnpj: empty(v.cnpj), phone: empty(v.phone),
-        whatsapp: p.whatsapp, email: empty(v.email), addressStreet: p.addressStreet, addressNumber: p.addressNumber,
+        email: empty(v.email), addressStreet: p.addressStreet, addressNumber: p.addressNumber,
         addressComplement: p.addressComplement, addressDistrict: p.addressDistrict, city: empty(v.city),
         state: empty(v.state), postalCode: p.postalCode, description: p.description,
       });

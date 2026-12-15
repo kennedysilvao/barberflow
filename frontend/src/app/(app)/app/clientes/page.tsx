@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageCircle, Plus, Search, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
@@ -58,7 +58,7 @@ export default function CustomersPage() {
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Nome</th>
                 <th scope="col" className="px-4 py-3 font-medium">Telefone</th>
-                <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">WhatsApp</th>
+                <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">E-mail</th>
                 <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">Cliente desde</th>
               </tr>
             </thead>
@@ -76,10 +76,8 @@ export default function CustomersPage() {
                   <td className="px-4 py-3 tabular-nums">
                     {c.anonymizedAt ? <span className="text-muted-foreground">Dados excluídos</span> : formatPhone(c.phone)}
                   </td>
-                  <td className="hidden px-4 py-3 sm:table-cell">
-                    {c.whatsappOptIn
-                      ? <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><MessageCircle className="size-3.5" aria-hidden /> Autorizado</span>
-                      : <span className="text-muted-foreground">Não autorizado</span>}
+                  <td className="hidden max-w-56 truncate px-4 py-3 sm:table-cell">
+                    {c.email ?? <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{formatInstantDate(c.createdAt)}</td>
                 </tr>

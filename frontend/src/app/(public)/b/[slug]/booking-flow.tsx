@@ -195,10 +195,10 @@ function ShopHeader({ shop }: { shop: PublicBarbershop }) {
       </div>
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         {place && <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />{place}</p>}
-        {(shop.whatsapp || shop.phone) && (
+        {shop.phone && (
           <p className="flex items-center gap-2"><Phone className="size-4 shrink-0" aria-hidden />
-            <a href={`tel:${(shop.whatsapp || shop.phone)!.replace(/\D/g, "")}`} className="underline-offset-4 hover:underline">
-              {formatPhone(shop.whatsapp || shop.phone)}
+            <a href={`tel:${shop.phone.replace(/\D/g, "")}`} className="underline-offset-4 hover:underline">
+              {formatPhone(shop.phone)}
             </a>
           </p>
         )}
@@ -333,12 +333,14 @@ function BookingForm({ shop, serviceId, barberId, date, time, summary, onBooked,
             {errors.name && <p id="b-name-error" role="alert" className="text-sm text-destructive">{errors.name}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="b-phone">Celular</Label>
+            <Label htmlFor="b-phone">Telefone</Label>
             <Input id="b-phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 98888-7777"
               className="h-11" value={phone} aria-invalid={!!errors.phone}
-              aria-describedby={errors.phone ? "b-phone-error" : undefined}
+              aria-describedby={errors.phone ? "b-phone-error" : "b-phone-hint"}
               onChange={(e) => setPhone(maskPhone(e.target.value))} />
-            {errors.phone && <p id="b-phone-error" role="alert" className="text-sm text-destructive">{errors.phone}</p>}
+            {errors.phone
+              ? <p id="b-phone-error" role="alert" className="text-sm text-destructive">{errors.phone}</p>
+              : <p id="b-phone-hint" className="text-sm text-muted-foreground">Apenas para a barbearia falar com você, se precisar.</p>}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="b-email">E-mail</Label>

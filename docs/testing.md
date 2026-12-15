@@ -49,7 +49,7 @@ Os testes de integração **não** usam H2. Eles rodam contra PostgreSQL real, c
 
 ## Cobertura (Fase 4): 174 testes
 
-A Graph API é simulada por `MetaStub` (servidor HTTP local nos testes, no formato documentado pela Meta). Nenhum teste depende de conta real.
+Os testes do WhatsApp desta fase (`WhatsAppIntegrationTest`, `WhatsAppRulesTest`, `SecretCipherTest` e o simulador `MetaStub`) foram removidos com a integração, em dezembro de 2026. O `NotificationIntegrationTest` foi reescrito para os e-mails.
 
 | Classe | O que comprova |
 |---|---|
@@ -84,6 +84,17 @@ A Graph API é simulada por `MetaStub` (servidor HTTP local nos testes, no forma
 | `ProductionReadinessTest` (2) | Perfil `prod` recusa cookie sem `Secure` e endereço sem HTTPS; avisa sobre SMTP de desenvolvimento e segredos ausentes |
 | `SecretCipherTest` | Rotação: lê com a chave antiga e recifra com a nova |
 | `ArchitectureTest` | `shared` também independente de `privacy` |
+
+## Remoção do WhatsApp (dezembro de 2026): 198 testes
+
+| Classe | O que comprova |
+|---|---|
+| `CustomerIntegrationTest` | E-mail único por barbearia (cadastro e edição, sem diferença de maiúsculas), telefone repetido permitido, mesmo e-mail em outra barbearia |
+| `PublicBookingIntegrationTest` | O e-mail identifica o cliente na reserva online: mesmo e-mail com outro telefone reaproveita o cadastro sem trocar nome nem telefone; mesmo telefone com outro e-mail cria outro cliente; limite de 3 agendamentos em aberto e de 5 tentativas por hora contados por e-mail |
+| `NotificationIntegrationTest` | Histórico sem campos de entrega do WhatsApp |
+| `RouteInventoryTest` | Rotas do WhatsApp e do webhook fora do inventário |
+| `PrivacyIntegrationTest` (4) | Sem o teste do "SAIR" pelo WhatsApp; a anonimização e a limpeza por prazo seguem cobertas |
+| `ProductionReadinessTest` | Só o aviso de SMTP de testes (sem chave de credenciais nem segredos da Meta) |
 
 ## Validação ponta a ponta
 

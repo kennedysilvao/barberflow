@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { ConfirmDialog } from "@/components/feedback/confirm-dialog";
 import { FormField } from "@/components/form/form-field";
 import { AdminOnly } from "@/components/platform/admin-only";
-import { ToneBadge } from "@/components/whatsapp/badges";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -51,7 +51,6 @@ function Plans() {
                   <th scope="col" className="px-4 py-3 text-right font-medium">Preço/mês</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Barbeiros</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Acessos</th>
-                  <th scope="col" className="px-4 py-3 font-medium">WhatsApp</th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">Barbearias</th>
                   <th scope="col" className="px-4 py-3"><span className="sr-only">Ações</span></th>
                 </tr>
@@ -70,7 +69,6 @@ function Plans() {
                     <td className="px-4 py-3 text-right tabular-nums">{p.priceCents == null ? "—" : formatMoney(p.priceCents)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{limitText(p.maxBarbers)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{limitText(p.maxStaffUsers)}</td>
-                    <td className="px-4 py-3">{p.whatsappEnabled ? "Incluído" : "Não incluído"}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{p.tenants}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
@@ -115,7 +113,6 @@ const schema = z.object({
   price: z.string().trim().refine((v) => v === "" || parseMoney(v) !== null, "Informe um preço válido (ex.: 99,90) ou deixe em branco."),
   maxBarbers: limit,
   maxStaffUsers: limit,
-  whatsappEnabled: z.boolean(),
   active: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
@@ -149,7 +146,6 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
       price: plan?.priceCents == null ? "" : centsToInput(plan.priceCents),
       maxBarbers: plan?.maxBarbers == null ? "" : String(plan.maxBarbers),
       maxStaffUsers: plan?.maxStaffUsers == null ? "" : String(plan.maxStaffUsers),
-      whatsappEnabled: plan?.whatsappEnabled ?? true,
       active: plan?.active ?? true,
     },
   });
@@ -163,7 +159,7 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
         active: v.active,
         terms: {
           name: v.name, description: v.description || null, priceCents: v.price === "" ? null : parseMoney(v.price),
-          maxBarbers: num(v.maxBarbers), maxStaffUsers: num(v.maxStaffUsers), whatsappEnabled: v.whatsappEnabled,
+          maxBarbers: num(v.maxBarbers), maxStaffUsers: num(v.maxStaffUsers),
         },
       });
       toast.success(plan ? "Plano atualizado." : "Plano criado.");
@@ -192,7 +188,6 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
         <FormField label="Máximo de acessos da equipe" inputMode="numeric" registration={register("maxStaffUsers")}
           error={formState.errors.maxStaffUsers} placeholder="Sem limite" hint="Inclui o proprietário e convites pendentes." />
       </div>
-      <SwitchRow control={control} name="whatsappEnabled" label="Mensagens automáticas pelo WhatsApp" />
       {plan && (
         <SwitchRow control={control} name="active" label="Plano ativo"
           hint={plan.defaultPlan ? "O plano padrão não pode ser desativado." : "Planos inativos não podem ser atribuídos a novas barbearias."} />
@@ -209,7 +204,7 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
 
 function SwitchRow({ control, name, label, hint }: {
   control: ReturnType<typeof useForm<Values>>["control"];
-  name: "whatsappEnabled" | "active";
+  name: "active";
   label: string;
   hint?: string;
 }) {

@@ -47,8 +47,6 @@ class RouteInventoryTest extends IntegrationTest {
             Map.entry("POST /api/public/appointments/lookup", "PUBLIC"),
             Map.entry("POST /api/public/appointments/cancel", "PUBLIC"),
             Map.entry("POST /api/public/appointments/data-deletion", "PUBLIC"),
-            Map.entry("GET /api/webhooks/whatsapp", "PUBLIC"),
-            Map.entry("POST /api/webhooks/whatsapp", "PUBLIC"),
             // ---- plataforma
             Map.entry("GET /api/admin/overview", "PLATFORM"),
             Map.entry("GET /api/admin/tenants", "PLATFORM"),
@@ -64,11 +62,6 @@ class RouteInventoryTest extends IntegrationTest {
             Map.entry("POST /api/admin/plans", "PLATFORM"),
             Map.entry("PUT /api/admin/plans/{id}", "PLATFORM"),
             Map.entry("POST /api/admin/plans/{id}/default", "PLATFORM"),
-            Map.entry("GET /api/admin/whatsapp", "PLATFORM"),
-            Map.entry("GET /api/admin/whatsapp/{tenantId}", "PLATFORM"),
-            Map.entry("PUT /api/admin/whatsapp/{tenantId}", "PLATFORM"),
-            Map.entry("DELETE /api/admin/whatsapp/{tenantId}", "PLATFORM"),
-            Map.entry("POST /api/admin/whatsapp/{tenantId}/validate", "PLATFORM"),
             // ---- barbearia da sessão (sem ID na URL)
             Map.entry("GET /api/me", "SESSION"),
             Map.entry("POST /api/auth/password/change", "SESSION"),
@@ -98,10 +91,6 @@ class RouteInventoryTest extends IntegrationTest {
             Map.entry("GET /api/notifications", "SESSION"),
             Map.entry("GET /api/notifications/preferences", "SESSION"),
             Map.entry("PUT /api/notifications/preferences", "SESSION"),
-            Map.entry("GET /api/whatsapp", "SESSION"),
-            Map.entry("GET /api/whatsapp/templates", "SESSION"),
-            Map.entry("PUT /api/whatsapp/templates", "SESSION"),
-            Map.entry("POST /api/whatsapp/templates/check", "SESSION"),
             Map.entry("GET /api/privacy/requests", "SESSION"),
             // ---- ID de recurso na URL: teste de outra barbearia -> 404
             Map.entry("GET /api/barbers/{id}", CROSS),

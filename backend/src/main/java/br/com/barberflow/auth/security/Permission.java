@@ -28,7 +28,6 @@ public enum Permission {
     DASHBOARD_VIEW(OWNER, MANAGER),
     /** Faturamento estimado. O gerente só tem se o proprietário permitir. */
     REVENUE_VIEW(OWNER, MANAGER),
-    WHATSAPP_MANAGE(OWNER),
     /** Notificações por e-mail aos clientes: o que enviar e histórico de envios. */
     NOTIFICATIONS_MANAGE(OWNER),
     /** Excluir dados pessoais de clientes (LGPD): irreversível, só o proprietário. */

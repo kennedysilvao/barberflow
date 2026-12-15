@@ -6,7 +6,6 @@ import br.com.barberflow.notification.NotificationService;
 import br.com.barberflow.shared.tenancy.SystemAccess;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.team.TeamService;
-import br.com.barberflow.whatsapp.WhatsAppService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -29,7 +28,6 @@ public class RetentionJob {
     private static final Logger log = LoggerFactory.getLogger(RetentionJob.class);
 
     private final PrivacyProperties properties;
-    private final WhatsAppService whatsApp;
     private final NotificationService notifications;
     private final PasswordResetService passwords;
     private final TeamService team;
@@ -38,11 +36,10 @@ public class RetentionJob {
     private final TenantTransactions tx;
     private final Clock clock;
 
-    public RetentionJob(PrivacyProperties properties, WhatsAppService whatsApp, NotificationService notifications,
+    public RetentionJob(PrivacyProperties properties, NotificationService notifications,
                         PasswordResetService passwords, TeamService team, AuditService audit,
                         DataDeletionRequestRepository requests, TenantTransactions tx, Clock clock) {
         this.properties = properties;
-        this.whatsApp = whatsApp;
         this.notifications = notifications;
         this.passwords = passwords;
         this.team = team;
@@ -69,8 +66,6 @@ public class RetentionJob {
     public Map<String, Integer> purge(Instant now) {
         return tx.inSystem(() -> {
             Map<String, Integer> removed = new LinkedHashMap<>();
-            removed.put("whatsappMessages", whatsApp.purgeMessagesBefore(now.minus(properties.whatsappMessages())));
-            removed.put("conversations", whatsApp.purgeConversationsBefore(now.minus(properties.conversations())));
             removed.put("outbox", notifications.purgeFinishedBefore(now.minus(properties.finishedOutbox())));
             removed.put("passwordResetTokens", passwords.purgeExpiredBefore(now.minus(properties.expiredTokens())));
             removed.put("invitations", team.purgeInvitationsBefore(now.minus(properties.expiredTokens())));

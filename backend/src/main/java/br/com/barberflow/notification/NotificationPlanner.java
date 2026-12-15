@@ -66,7 +66,7 @@ public class NotificationPlanner {
             return;
         }
         boolean reachable = appointments.findInternal(event.appointmentId())
-                .map(v -> hasEmail(v.appointment(), v.customer())).orElse(false);
+                .map(v -> hasEmail(v.customer())).orElse(false);
         if (!reachable) {
             return;
         }
@@ -115,7 +115,7 @@ public class NotificationPlanner {
             for (Appointment appointment : due) {
                 Instant dueAt = appointment.getStartsAt().minus(offset);
                 if (dueAt.isAfter(now) || appointment.getScheduleChangedAt().isAfter(dueAt)
-                        || !hasEmail(appointment, byId.get(appointment.getCustomerId()))) {
+                        || !hasEmail(byId.get(appointment.getCustomerId()))) {
                     continue;
                 }
                 String key = "REMINDER:" + minutes + ":" + appointment.getId() + ":"
@@ -130,9 +130,8 @@ public class NotificationPlanner {
         return created;
     }
 
-    private static boolean hasEmail(Appointment appointment, Customer customer) {
-        return customer != null && !customer.isAnonymized()
-                && appointment.notificationEmail(customer.getEmail()) != null;
+    private static boolean hasEmail(Customer customer) {
+        return customer != null && !customer.isAnonymized() && customer.getEmail() != null;
     }
 
     private static Duration min(Duration a, Duration b) {

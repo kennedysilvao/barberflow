@@ -17,9 +17,9 @@ public interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
     Page<Customer> findByPhoneContainingOrderByNameAsc(String digits, Pageable pageable);
 
-    Optional<Customer> findByPhone(String phone);
+    Optional<Customer> findByEmail(String email);
 
-    boolean existsByPhoneAndIdNot(String phone, UUID id);
+    boolean existsByEmailAndIdNot(String email, UUID id);
 
     List<Customer> findAllByIdIn(Collection<UUID> ids);
 }

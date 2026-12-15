@@ -30,9 +30,6 @@ public class SubscriptionPlan extends BaseEntity {
     @Column(name = "max_staff_users")
     private Integer maxStaffUsers;
 
-    @Column(name = "whatsapp_enabled", nullable = false)
-    private boolean whatsappEnabled = true;
-
     @Column(name = "is_default", nullable = false)
     private boolean defaultPlan;
 
@@ -52,7 +49,6 @@ public class SubscriptionPlan extends BaseEntity {
         this.priceCents = terms.priceCents();
         this.maxBarbers = terms.maxBarbers();
         this.maxStaffUsers = terms.maxStaffUsers();
-        this.whatsappEnabled = terms.whatsappEnabled();
     }
 
     void markDefault(boolean value) {
@@ -69,7 +65,6 @@ public class SubscriptionPlan extends BaseEntity {
     public Integer getPriceCents() { return priceCents; }
     public Integer getMaxBarbers() { return maxBarbers; }
     public Integer getMaxStaffUsers() { return maxStaffUsers; }
-    public boolean isWhatsappEnabled() { return whatsappEnabled; }
     public boolean isDefaultPlan() { return defaultPlan; }
     public boolean isActive() { return active; }
 }

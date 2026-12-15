@@ -20,11 +20,10 @@ export default function PrivacyPage() {
       <section>
         <h2>2. Dados tratados e finalidades</h2>
         <ul>
-          <li><strong>Clientes:</strong> nome, telefone, e-mail e, quando informados pela barbearia, data de nascimento e observações; histórico de agendamentos. Finalidade: agendar, atender e manter o histórico do cliente na barbearia.</li>
+          <li><strong>Clientes:</strong> nome, telefone (somente para contato), e-mail e, quando informados pela barbearia, data de nascimento e observações; histórico de agendamentos. Finalidade: agendar, atender e manter o histórico do cliente na barbearia.</li>
           <li><strong>Avisos por e-mail:</strong> o e-mail informado no agendamento e a situação de cada envio (tipo, data, enviado ou não). O texto dos e-mails não é guardado. Finalidade: enviar confirmações, lembretes, cancelamentos e remarcações do próprio agendamento.</li>
-          <li><strong>Registros antigos de WhatsApp:</strong> autorizações e situação de entrega de mensagens enviadas antes da troca para e-mail. O texto das mensagens não é guardado.</li>
           <li><strong>Usuários das barbearias:</strong> nome, e-mail, senha (somente em formato cifrado e irreversível) e registros de acesso. Finalidade: acesso seguro ao sistema.</li>
-          <li><strong>Segurança:</strong> endereço IP e telefone, usados por pouco tempo e somente em memória para limitar tentativas abusivas; registro de ações administrativas.</li>
+          <li><strong>Segurança:</strong> endereço IP e e-mail, usados por pouco tempo e somente em memória para limitar tentativas abusivas; registro de ações administrativas.</li>
         </ul>
       </section>
       <section>
@@ -47,7 +46,6 @@ export default function PrivacyPage() {
         <h2>5. Por quanto tempo guardamos</h2>
         <ul>
           <li>Cadastro e histórico de clientes: enquanto a barbearia usar o BarberFlow ou até a exclusão a pedido do titular.</li>
-          <li>Registros de mensagens do WhatsApp: 12 meses. Horário da última mensagem recebida: 30 dias.</li>
           <li>Fila de envios já processados: 90 dias. Links de senha e convites vencidos: 30 dias.</li>
           <li>Registros de auditoria e de pedidos de exclusão: 5 anos.</li>
         </ul>

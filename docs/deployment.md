@@ -39,10 +39,9 @@ Ambiente de testes sem custo (Netlify + Render + Supabase): [deployment-free.md]
                   --env-file infrastructure/production/.env.production up -d --build
    ```
 
-   O Flyway cria o banco na primeira inicialização. O backend **se recusa a subir** no perfil `prod` se o cookie não for `Secure` ou se o endereço não for HTTPS, e avisa no log se faltar SMTP real, `APP_CREDENTIALS_KEY` ou os segredos da Meta.
+   O Flyway cria o banco na primeira inicialização. O backend **se recusa a subir** no perfil `prod` se o cookie não for `Secure` ou se o endereço não for HTTPS, e avisa no log se o SMTP for de testes (os e-mails não chegariam).
 5. **Primeiro administrador:** com `APP_BOOTSTRAP_ADMIN_EMAIL` preenchido, o link para definir a senha chega por e-mail. A variável não promove contas existentes; pode ficar ou ser esvaziada.
-6. **WhatsApp:** cadastre o webhook `https://SEU-DOMINIO/api/webhooks/whatsapp` na Meta com o `META_WEBHOOK_VERIFY_TOKEN`. Ver [whatsapp.md](whatsapp.md).
-7. **Textos jurídicos:** preencha os campos entre colchetes em `/privacidade` e `/termos` (`frontend/src/app/(public)/`) e faça a revisão jurídica antes de abrir para clientes.
+6. **Textos jurídicos:** preencha os campos entre colchetes em `/privacidade` e `/termos` (`frontend/src/app/(public)/`) e faça a revisão jurídica antes de abrir para clientes.
 
 ## Requisitos (para qualquer hospedagem)
 
@@ -71,14 +70,6 @@ docker compose -f infrastructure/production/docker-compose.prod.yml --env-file i
 - **Copie os backups para fora do servidor** (bucket com criptografia e acesso restrito). Eles contêm dados pessoais.
 - A restauração reaplica os privilégios do usuário de runtime. Teste a restauração periodicamente em outro ambiente.
 - Para usar os scripts com o compose de desenvolvimento: `COMPOSE_FILE=docker-compose.yml ENV_FILE=.env`.
-- Guarde `APP_CREDENTIALS_KEY` **separada** dos backups. Sem ela, os tokens do WhatsApp restaurados não abrem.
-
-## Rotação da chave de credenciais
-
-1. Gere a nova chave (`openssl rand -base64 32`).
-2. Coloque a chave atual em `APP_CREDENTIALS_KEY_PREVIOUS` e a nova em `APP_CREDENTIALS_KEY`.
-3. Reinicie o backend. Os tokens são recifrados com a nova chave na inicialização, e o log informa quantos.
-4. Esvazie `APP_CREDENTIALS_KEY_PREVIOUS` e reinicie de novo.
 
 ## Atualizações
 
@@ -98,5 +89,5 @@ A fila de notificações suporta várias instâncias (`SKIP LOCKED` e chave úni
 - **Saúde:** `docker compose ... ps` mostra os healthchecks de banco, backend e frontend.
 - **Logs:** JSON (ECS) com `requestId`, `tenantId` e `userId`, sem senhas nem tokens. Envie-os a um agregador e configure alertas para:
   - erros (`ERROR`);
-  - falhas de envio do WhatsApp;
+  - falhas de envio dos e-mails aos clientes;
   - o resumo diário `Retenção de dados`.

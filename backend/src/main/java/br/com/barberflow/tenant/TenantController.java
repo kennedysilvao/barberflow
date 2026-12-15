@@ -116,7 +116,6 @@ public class TenantController {
             @Size(max = 160) String legalName,
             @Pattern(regexp = "^$|^[0-9./-]{14,18}$", message = "CNPJ inválido.") String cnpj,
             @Size(max = 20) String phone,
-            @Size(max = 20) String whatsapp,
             @Email(message = "E-mail inválido.") @Size(max = 254) String email,
             @Size(max = 160) String addressStreet,
             @Size(max = 20) String addressNumber,
@@ -134,7 +133,7 @@ public class TenantController {
             }
             return new TenantProfile(
                     Normalize.text(tradeName), Normalize.text(legalName), cnpjDigits,
-                    Normalize.text(phone), Normalize.text(whatsapp), Normalize.email(email),
+                    Normalize.text(phone), Normalize.email(email),
                     Normalize.text(addressStreet), Normalize.text(addressNumber),
                     Normalize.text(addressComplement), Normalize.text(addressDistrict),
                     Normalize.text(city), Normalize.upper(state), Normalize.digits(postalCode),
@@ -144,14 +143,14 @@ public class TenantController {
 
     public record TenantResponse(
             UUID id, String slug, String tradeName, String legalName, String cnpj, String phone,
-            String whatsapp, String email, String addressStreet, String addressNumber,
+            String email, String addressStreet, String addressNumber,
             String addressComplement, String addressDistrict, String city, String state,
             String postalCode, String logoUrl, String description, String timezone,
             TenantStatus status, Instant createdAt) {
 
         public static TenantResponse of(Tenant t) {
             return new TenantResponse(t.getId(), t.getSlug(), t.getTradeName(), t.getLegalName(),
-                    t.getCnpj(), t.getPhone(), t.getWhatsapp(), t.getEmail(), t.getAddressStreet(),
+                    t.getCnpj(), t.getPhone(), t.getEmail(), t.getAddressStreet(),
                     t.getAddressNumber(), t.getAddressComplement(), t.getAddressDistrict(), t.getCity(),
                     t.getState(), t.getPostalCode(), MediaService.url(t.getLogoMediaId()), t.getDescription(), t.getTimezone(),
                     t.getStatus(), t.getCreatedAt());

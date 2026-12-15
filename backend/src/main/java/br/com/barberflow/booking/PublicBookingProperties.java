@@ -8,10 +8,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param browsePerIp     consultas (página, horários, imagens) por IP na janela {@code browseWindow}
  * @param bookingsPerIp   marcações por IP na janela {@code bookingWindow}
- * @param bookingsPerPhone marcações por telefone e barbearia na janela {@code bookingWindow}
+ * @param bookingsPerEmail marcações por e-mail e barbearia na janela {@code bookingWindow}
  * @param lookupsPerIp    consultas/cancelamentos pelo link de gestão por IP na janela {@code lookupWindow}
  */
 @ConfigurationProperties("app.public-booking")
 public record PublicBookingProperties(int browsePerIp, Duration browseWindow, int bookingsPerIp,
-                                      int bookingsPerPhone, Duration bookingWindow, int lookupsPerIp,
+                                      int bookingsPerEmail, Duration bookingWindow, int lookupsPerIp,
                                       Duration lookupWindow) {}

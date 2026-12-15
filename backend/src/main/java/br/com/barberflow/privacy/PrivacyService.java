@@ -10,9 +10,7 @@ import br.com.barberflow.shared.ratelimit.AttemptLimiter;
 import br.com.barberflow.shared.security.CurrentUser;
 import br.com.barberflow.shared.tenancy.TenantTransactions;
 import br.com.barberflow.tenant.PublicTenantDirectory;
-import br.com.barberflow.whatsapp.WhatsAppService;
 import java.time.Clock;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +34,6 @@ public class PrivacyService {
     private final DataDeletionRequestRepository requests;
     private final CustomerService customers;
     private final AppointmentService appointments;
-    private final WhatsAppService whatsApp;
     private final ManageTokenDirectory manageTokens;
     private final PublicTenantDirectory tenants;
     private final AttemptLimiter limiter;
@@ -46,13 +43,12 @@ public class PrivacyService {
     private final Clock clock;
 
     public PrivacyService(DataDeletionRequestRepository requests, CustomerService customers,
-                          AppointmentService appointments, WhatsAppService whatsApp,
+                          AppointmentService appointments,
                           ManageTokenDirectory manageTokens, PublicTenantDirectory tenants, AttemptLimiter limiter,
                           PrivacyProperties properties, TenantTransactions tx, AuditService audit, Clock clock) {
         this.requests = requests;
         this.customers = customers;
         this.appointments = appointments;
-        this.whatsApp = whatsApp;
         this.manageTokens = manageTokens;
         this.tenants = tenants;
         this.limiter = limiter;
@@ -128,7 +124,7 @@ public class PrivacyService {
                 .orElseGet(() -> requests.save(
                         new DataDeletionRequest(customerId, DeletionRequestSource.STAFF, clock.instant())));
 
-        customers.anonymize(customer).ifPresent(phone -> whatsApp.forgetContact(whatsAppForms(phone)));
+        customers.anonymize(customer);
         appointments.eraseCustomerData(customerId);
         request.complete(userId, clock.instant());
         // Sem nome nem telefone: a auditoria guarda só os identificadores.
@@ -149,14 +145,5 @@ public class PrivacyService {
         request.reject(CurrentUser.require().userId(), reason, clock.instant());
         audit.record("DATA_DELETION_REJECTED", "data_deletion_request", requestId, null);
         return new RequestView(request, customers.require(request.getCustomerId()));
-    }
-
-    /** Formas em que o número pode ter chegado pelo WhatsApp (com e sem o nono dígito). */
-    static List<String> whatsAppForms(String phone) {
-        List<String> forms = new ArrayList<>(List.of(phone));
-        if (phone.length() == 13 && phone.charAt(4) == '9') {
-            forms.add(phone.substring(0, 4) + phone.substring(5));
-        }
-        return forms;
     }
 }

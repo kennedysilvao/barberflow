@@ -3,15 +3,15 @@ package br.com.barberflow.customer;
 import br.com.barberflow.shared.persistence.TenantScopedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * Cliente da barbearia (não tem conta de acesso). Único por telefone dentro da
- * barbearia. Guarda apenas o necessário para o atendimento (LGPD).
+ * Cliente da barbearia (não tem conta de acesso). O e-mail, quando informado, é
+ * único dentro da barbearia e identifica o cliente no agendamento online; o
+ * telefone serve apenas para contato. Guarda apenas o necessário para o
+ * atendimento (LGPD).
  */
 @Entity
 @Table(name = "customers")
@@ -32,16 +32,6 @@ public class Customer extends TenantScopedEntity {
     @Column(length = 1000)
     private String notes;
 
-    @Column(name = "whatsapp_opt_in", nullable = false)
-    private boolean whatsappOptIn;
-
-    @Column(name = "whatsapp_opt_in_at")
-    private Instant whatsappOptInAt;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "whatsapp_opt_in_source", length = 20)
-    private ConsentSource whatsappOptInSource;
-
     /** Dados pessoais excluídos a pedido (LGPD). A linha fica só para o histórico. */
     @Column(name = "anonymized_at")
     private Instant anonymizedAt;
@@ -60,33 +50,12 @@ public class Customer extends TenantScopedEntity {
         this.notes = profile.notes();
     }
 
-    /** Primeiro e-mail do cadastro, informado pelo próprio cliente na página pública. */
-    void fillEmail(String email) {
-        this.email = email;
-    }
-
-    /**
-     * Registra a escolha do cliente sobre mensagens de WhatsApp. A data e a origem
-     * mudam apenas quando o consentimento é dado; revogar limpa o registro.
-     */
-    public void setWhatsappConsent(boolean optIn, ConsentSource source, Instant now) {
-        if (optIn && !whatsappOptIn) {
-            whatsappOptIn = true;
-            whatsappOptInAt = now;
-            whatsappOptInSource = source;
-        } else if (!optIn && whatsappOptIn) {
-            whatsappOptIn = false;
-            whatsappOptInAt = null;
-            whatsappOptInSource = null;
-        }
-    }
-
     /** Nome exibido no histórico depois da exclusão dos dados. */
     public static final String ANONYMIZED_NAME = "Cliente removido";
 
     /**
-     * Exclui os dados pessoais (LGPD): nome genérico, sem contato, observações nem
-     * consentimento. Irreversível. Agendamentos continuam apontando para esta linha.
+     * Exclui os dados pessoais (LGPD): nome genérico, sem contato nem observações.
+     * Irreversível. Agendamentos continuam apontando para esta linha.
      */
     void anonymize(Instant now) {
         this.name = ANONYMIZED_NAME;
@@ -94,9 +63,6 @@ public class Customer extends TenantScopedEntity {
         this.email = null;
         this.birthDate = null;
         this.notes = null;
-        this.whatsappOptIn = false;
-        this.whatsappOptInAt = null;
-        this.whatsappOptInSource = null;
         this.anonymizedAt = now;
     }
 
@@ -107,7 +73,4 @@ public class Customer extends TenantScopedEntity {
     public String getEmail() { return email; }
     public LocalDate getBirthDate() { return birthDate; }
     public String getNotes() { return notes; }
-    public boolean isWhatsappOptIn() { return whatsappOptIn; }
-    public Instant getWhatsappOptInAt() { return whatsappOptInAt; }
-    public ConsentSource getWhatsappOptInSource() { return whatsappOptInSource; }
 }

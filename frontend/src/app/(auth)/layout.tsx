@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { CalendarCheck, MessageCircle, Users } from "lucide-react";
+import { CalendarCheck, Mail, Users } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 
 const highlights = [
   { icon: CalendarCheck, text: "Agenda por barbeiro, sem conflitos de horário" },
   { icon: Users, text: "Clientes com histórico de atendimentos" },
-  { icon: MessageCircle, text: "Confirmações e lembretes pelo WhatsApp" },
+  { icon: Mail, text: "Confirmações e lembretes por e-mail" },
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

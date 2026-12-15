@@ -1,7 +1,6 @@
 package br.com.barberflow.notification;
 
 import br.com.barberflow.appointment.AppointmentService.AppointmentView;
-import br.com.barberflow.whatsapp.WhatsAppMessage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -71,29 +70,20 @@ public class NotificationController {
         }
     }
 
-    /**
-     * Item do histórico. {@code detail} é o motivo de descarte ou o erro.
-     * {@code deliveryStatus} só existe em envios antigos pelo WhatsApp (status da Meta:
-     * ACCEPTED, SENT, DELIVERED, READ, FAILED); nos e-mails é nulo.
-     */
+    /** Item do histórico. {@code detail} é o motivo de descarte ou o erro. */
     public record HistoryDto(UUID id, NotificationKind kind, OutboxStatus status, int attempts, String detail,
                              Instant createdAt, Instant processedAt, Instant nextAttemptAt, UUID appointmentId,
-                             LocalDateTime appointmentStartsAt, String customerName, String deliveryStatus,
-                             Instant deliveryUpdatedAt) {
+                             LocalDateTime appointmentStartsAt, String customerName) {
         static HistoryDto of(NotificationService.HistoryItem item) {
             OutboxEntry e = item.entry();
             AppointmentView view = item.appointment();
-            WhatsAppMessage message = item.message();
             return new HistoryDto(e.getId(), e.getKind(), e.getStatus(), e.getAttempts(),
-                    message != null && message.getErrorTitle() != null && e.getStatus() != OutboxStatus.SKIPPED
-                            ? message.getErrorTitle() : e.getLastError(),
+                    e.getLastError(),
                     e.getCreatedAt(), e.getProcessedAt(),
                     e.getStatus() == OutboxStatus.PENDING ? e.getNextAttemptAt() : null,
                     e.getAppointmentId(),
                     view == null ? null : LocalDateTime.ofInstant(e.getExpectedStartsAt(), view.zone()),
-                    view == null || view.customer() == null ? null : view.customer().getName(),
-                    message == null ? null : message.getStatus().name(),
-                    message == null ? null : message.getStatusUpdatedAt());
+                    view == null || view.customer() == null ? null : view.customer().getName());
         }
     }
 

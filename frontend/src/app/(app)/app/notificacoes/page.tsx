@@ -8,7 +8,7 @@ import { ChevronLeft, ChevronRight, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { ToneBadge } from "@/components/whatsapp/badges";
+import { ToneBadge } from "@/components/ui/tone-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";

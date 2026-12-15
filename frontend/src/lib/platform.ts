@@ -3,7 +3,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Tenant, TenantProfileInput } from "@/lib/tenant";
-import type { IntegrationStatus } from "@/lib/whatsapp";
 
 // ---------------------------------------------------------------- tipos
 
@@ -30,7 +29,6 @@ export interface PlanSummary {
   name: string;
   maxBarbers: number | null;
   maxStaffUsers: number | null;
-  whatsappEnabled: boolean;
 }
 
 export interface Subscription {
@@ -51,7 +49,6 @@ export interface TenantRow {
   createdAt: string;
   subscription: Subscription | null;
   usage: { activeUsers: number; activeBarbers: number; appointments: number; appointmentsLast30Days: number };
-  whatsapp: { status: IntegrationStatus | null; displayPhoneNumber: string | null; failuresLast7Days: number };
 }
 
 export interface Limits {
@@ -59,7 +56,6 @@ export interface Limits {
   activeBarbers: number;
   maxStaffUsers: number | null;
   staffUsers: number;
-  whatsappEnabled: boolean;
 }
 
 export interface TenantDetail {
@@ -97,8 +93,6 @@ export interface Overview {
   activeUsers: number;
   activeBarbers: number;
   appointmentsLast30Days: number;
-  whatsappByStatus: Partial<Record<IntegrationStatus, number>>;
-  whatsappFailuresLast7Days: number;
   latestTenants: TenantRow[];
 }
 
@@ -110,7 +104,6 @@ export interface Plan {
   priceCents: number | null;
   maxBarbers: number | null;
   maxStaffUsers: number | null;
-  whatsappEnabled: boolean;
   defaultPlan: boolean;
   active: boolean;
   tenants: number;
@@ -122,7 +115,6 @@ export interface PlanTerms {
   priceCents: number | null;
   maxBarbers: number | null;
   maxStaffUsers: number | null;
-  whatsappEnabled: boolean;
 }
 
 export interface CurrentPlan {

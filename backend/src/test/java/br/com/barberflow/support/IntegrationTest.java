@@ -45,10 +45,6 @@ public abstract class IntegrationTest {
 
     private static final AtomicInteger SEQ = new AtomicInteger();
 
-    /** Graph API simulada (nenhum teste fala com a Meta de verdade). */
-    protected static final MetaStub META = new MetaStub();
-    protected static final String META_APP_SECRET = "segredo-de-teste-do-app";
-    protected static final String META_VERIFY_TOKEN = "verificacao-de-teste";
 
     static {
         POSTGRES.start();
@@ -67,14 +63,7 @@ public abstract class IntegrationTest {
         registry.add("app.public-booking.browse-per-ip", () -> "100000");
         registry.add("app.public-booking.bookings-per-ip", () -> "100000");
         registry.add("app.public-booking.lookups-per-ip", () -> "100000");
-        // Chave aleatória por execução; os processos agendados são chamados direto pelos testes.
-        byte[] key = new byte[32];
-        new java.security.SecureRandom().nextBytes(key);
-        String encodedKey = java.util.Base64.getEncoder().encodeToString(key);
-        registry.add("app.security.credentials-key", () -> encodedKey);
-        registry.add("app.whatsapp.graph-base-url", META::baseUrl);
-        registry.add("app.whatsapp.app-secret", () -> META_APP_SECRET);
-        registry.add("app.whatsapp.webhook-verify-token", () -> META_VERIFY_TOKEN);
+        // Os processos agendados são chamados direto pelos testes.
         registry.add("app.notifications.jobs-enabled", () -> "false");
         registry.add("app.notifications.batch-size", () -> "500");
     }
@@ -237,31 +226,6 @@ public abstract class IntegrationTest {
                 + "values (?, ?, ?, ?, 'SUPER_ADMIN')", UUID.randomUUID(), email,
                 passwordEncoder.encode(DEFAULT_PASSWORD), "Admin da Plataforma");
         return login(email, DEFAULT_PASSWORD);
-    }
-
-    /** IDs numéricos únicos no formato da Meta. */
-    protected static String metaId() {
-        return String.valueOf(100_000_000_000L + SEQ.incrementAndGet() * 1000L
-                + java.util.concurrent.ThreadLocalRandom.current().nextInt(1000));
-    }
-
-    /** Conecta o WhatsApp da barbearia (conta simulada) e devolve a conta. */
-    protected MetaStub.Account connectWhatsApp(ApiClient admin, UUID tenantId) {
-        MetaStub.Account account = META.register(metaId(), metaId(), "EAAtoken" + UUID.randomUUID().toString().replace("-", ""));
-        ApiClient.Response res = admin.put("/api/admin/whatsapp/" + tenantId, Map.of(
-                "phoneNumberId", account.phoneNumberId(), "businessAccountId", account.businessAccountId(),
-                "accessToken", account.token()));
-        assertThat(res.status()).as("whatsapp: %s", res.json()).isEqualTo(200);
-        assertThat(res.json().path("integration").path("status").asString()).isEqualTo("CONNECTED");
-        return account;
-    }
-
-    /** Cliente que autorizou mensagens pelo WhatsApp. */
-    protected UUID createOptedInCustomer(ApiClient client, String name) {
-        ApiClient.Response res = client.post("/api/customers", Map.of("name", name, "phone", uniquePhone(),
-                "whatsappOptIn", true));
-        assertThat(res.status()).as("cliente: %s", res.json()).isEqualTo(201);
-        return UUID.fromString(res.json().path("id").asString());
     }
 
     protected ApiClient login(String email, String password) {

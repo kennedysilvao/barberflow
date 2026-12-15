@@ -25,16 +25,15 @@ Pacotes por domínio em `br.com.barberflow`:
 | `catalog` | Serviços e vínculo barbeiro × serviço |
 | `schedule` | Horário de funcionamento, jornada, intervalos e folgas |
 | `team` | Equipe com acesso ao sistema e convites |
-| `customer` | Clientes da barbearia e consentimento de WhatsApp |
+| `customer` | Clientes da barbearia (identificados pelo e-mail no agendamento online; telefone só para contato) |
 | `appointment` | Agendamentos, disponibilidade, status e histórico |
 | `booking` | Página pública de agendamento (sem login) |
-| `whatsapp` | Integração com a Cloud API da Meta (WhatsAppIntegration): cliente HTTP, credenciais, modelos, envio, webhooks, registro de mensagens |
 | `notification` | Preferências, outbox, lembretes e envio dos e-mails aos clientes em segundo plano |
 | `dashboard` | Indicadores do período e relatórios CSV |
 | `subscription` | Planos, assinatura de cada barbearia e verificação de limites |
 | `platform` | Painel SUPER_ADMIN: visão geral, barbearias, planos e bootstrap do primeiro administrador |
 
-Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `whatsapp` → `tenant`; `notification` → `appointment`, `customer`, `tenant`, `whatsapp`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`; `subscription` → `tenant`; `barber`, `team`, `notification` e `auth` → `subscription`; `platform` → `auth`, `subscription`, `tenant`, `user`, `barber`, `team`, `appointment`, `whatsapp`. `privacy` → `customer`, `appointment`, `whatsapp`, `notification`, `auth`, `team`, `tenant`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
+Dependências permitidas (sem ciclos): `auth` → `team`, `user`, `tenant`; `team` → `barber`, `tenant`, `user`; `barber` → `user`, `media`; `catalog` → `barber`; `schedule` → `barber`, `tenant`; `tenant` → `media`; `customer` → (só `audit`); `appointment` → `customer`, `barber`, `catalog`, `schedule`, `tenant`, `media`; `booking` → `appointment`, `customer`, `catalog`, `barber`, `schedule`, `tenant`, `media`. `notification` → `appointment`, `customer`, `tenant`; `dashboard` → `appointment`, `barber`, `customer`, `tenant`; `subscription` → `tenant`; `barber`, `team`, `notification` e `auth` → `subscription`; `platform` → `auth`, `subscription`, `tenant`, `user`, `barber`, `team`, `appointment`. `privacy` → `customer`, `appointment`, `notification`, `auth`, `team`, `tenant`. Todos podem usar `audit` e `shared`. Quando um módulo precisa reagir a outro sem depender dele, usa evento do Spring (ex.: `BarberCreatedEvent` faz o `schedule` copiar o horário de funcionamento para a jornada do novo barbeiro).
 
 ### Administração da plataforma
 
@@ -113,7 +112,7 @@ Na data da Fase 1, o Initializr oferecia apenas versão milestone compatível co
 
 ### Notificações por e-mail (outbox)
 
-Confirmação, remarcação, cancelamento e lembretes vão ao cliente **por e-mail** (SMTP). Até dezembro de 2026 saíam pelo WhatsApp; a integração com a Meta continua no código (conexão, modelos, webhooks), mas a fila não envia mais por ela.
+Confirmação, remarcação, cancelamento e lembretes vão ao cliente **por e-mail** (SMTP). Até dezembro de 2026 saíam pelo WhatsApp; a integração foi removida (migration V10) e o telefone do cliente ficou só para contato.
 
 ```
 Agendamento (transação) ──AppointmentEvent──► NotificationPlanner ──► notification_outbox
@@ -125,7 +124,7 @@ NotificationJobs (a cada 5 s) ──► NotificationDispatcher ──reserva (SK
         └─ a cada 1 min (barbearias ativas): lembretes vencidos ──► notification_outbox
 ```
 
-- **Para onde vai:** o e-mail informado na página pública fica no agendamento (`appointments.contact_email`) e tem prioridade; agendamentos da equipe usam o e-mail do cadastro do cliente. Um cliente já cadastrado não tem o e-mail trocado por quem agenda com o telefone dele: isso desviaria os avisos dos outros agendamentos. Sem e-mail, nada entra na fila.
+- **Para onde vai:** o e-mail do cadastro do cliente. Na página pública, o e-mail informado identifica o cliente (único por barbearia): se já existe cadastro com ele, o agendamento usa esse cadastro, sem trocar nome nem telefone. Sem e-mail, nada entra na fila.
 - **Nada se perde:**
   - a notificação é gravada na transação do agendamento;
   - se o processo cair durante o envio, a reserva (`lease_until`) expira e outra rodada retoma.
@@ -144,17 +143,12 @@ NotificationJobs (a cada 5 s) ──► NotificationDispatcher ──reserva (SK
 - **Multiempresa:** a fila é única (`@SystemAccess`), mas cada envio roda no contexto RLS da própria barbearia.
 - **Permissão:** `NOTIFICATIONS_MANAGE` (somente o proprietário) para preferências e histórico.
 
-### Decisão: credenciais da Meta por barbearia, criptografadas na aplicação
-
-Cada barbearia tem o próprio número e token. O token é cifrado com AES-256-GCM. A chave fica fora do banco, em `APP_CREDENTIALS_KEY`. O ID da barbearia entra como dado autenticado, o que impede reutilizar o valor cifrado em outra linha. A configuração é assistida pelo SUPER_ADMIN; o `WhatsAppConnector` (`configure` → `validate`) foi desenhado para servir também ao Embedded Signup.
-
 ### Privacidade (LGPD)
 
 O módulo `privacy` reúne os direitos do titular e a retenção:
 
 - **Pedido de exclusão:** o cliente pede pelo link de gestão do agendamento (o token identifica barbearia e cliente, sem login). O proprietário atende ou recusa com motivo.
-- **Anonimização em vez de apagar a linha:** o cliente vira "Cliente removido" e perde todos os dados pessoais. Os agendamentos ficam, sem observações nem motivos escritos pelo cliente, para que agenda e indicadores continuem corretos. A conversa do WhatsApp com aquele telefone é apagada. A auditoria registra só o ID do pedido, nunca o dado removido.
-- **Descadastro pelo WhatsApp:** o webhook publica `WhatsAppOptOutReceived` ao receber "SAIR" e equivalentes; o `customer` retira a autorização (tentando também a variação com e sem o 9º dígito) e o `privacy` audita. O `whatsapp` não depende de `customer`.
+- **Anonimização em vez de apagar a linha:** o cliente vira "Cliente removido" e perde todos os dados pessoais. Os agendamentos ficam, sem observações nem motivos escritos pelo cliente, para que agenda e indicadores continuem corretos. A auditoria registra só o ID do pedido, nunca o dado removido.
 - **Retenção:** `RetentionJob` (`@SystemAccess`) roda todo dia às 03:30 (horário de Brasília) e apaga o que passou do prazo, por meio de serviços de cada módulo. Prazos em `app.privacy` e em [security.md](security.md).
 
 ### Decisão: CSP estática

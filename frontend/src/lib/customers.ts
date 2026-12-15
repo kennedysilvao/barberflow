@@ -11,9 +11,6 @@ export interface Customer {
   email: string | null;
   birthDate: string | null;
   notes: string | null;
-  whatsappOptIn: boolean;
-  whatsappOptInAt: string | null;
-  whatsappOptInSource: "ONLINE_BOOKING" | "STAFF" | null;
   createdAt: string;
   anonymizedAt: string | null;
 }
@@ -24,7 +21,6 @@ export interface CustomerInput {
   email: string | null;
   birthDate: string | null;
   notes: string | null;
-  whatsappOptIn: boolean;
 }
 
 export interface CustomerPage {

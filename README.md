@@ -41,7 +41,6 @@ Stack completa em containers: `docker compose --profile app up -d --build`.
 | [Configuração local](docs/local-setup.md) | Ambiente de desenvolvimento |
 | [Docker](docs/docker.md) | Compose, imagens, perfis |
 | [Variáveis de ambiente](docs/environment-variables.md) | Referência completa |
-| [WhatsApp](docs/whatsapp.md) | Integração com a Cloud API (fora de uso para avisos: os clientes recebem e-mails) |
 | [Testes](docs/testing.md) | Como executar e o que cobrem |
 | [Produção](docs/deployment.md) | Publicação, backup, restauração e rotação de chaves |
 

@@ -147,7 +147,7 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
     void planLimitsBlockNewBarbersAndAccessesButKeepExistingOnes() {
         ApiClient admin = superAdmin();
         Shop shop = openShop(); // dois barbeiros ativos, só o proprietário com acesso
-        UUID planId = createPlan(admin, unique("basico"), 2, 2, false);
+        UUID planId = createPlan(admin, unique("basico"), 2, 2);
         assertThat(admin.put("/api/admin/tenants/" + shop.tenant().tenantId() + "/subscription",
                 Map.of("planId", planId, "status", "ACTIVE")).status()).isEqualTo(200);
 
@@ -174,9 +174,8 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
         assertThat(limits.path("activeBarbers").asLong()).isEqualTo(2);
         assertThat(limits.path("maxStaffUsers").asInt()).isEqualTo(2);
         assertThat(limits.path("staffUsers").asLong()).isEqualTo(2);
-        assertThat(limits.path("whatsappEnabled").asBoolean()).isFalse();
 
-        // Plano sem WhatsApp: as notificações por e-mail não dependem do plano.
+        // As notificações por e-mail não dependem do plano.
         ApiClient.Response created = shop.owner().post("/api/customers", Map.of("name", "Cliente Sem Plano",
                 "phone", uniquePhone(), "email", unique("c") + "@teste.com"));
         UUID customer = UUID.fromString(created.json().path("id").asString());
@@ -191,12 +190,12 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
     void plansAreManagedByThePlatform() {
         ApiClient admin = superAdmin();
         String code = unique("pro");
-        UUID id = createPlan(admin, code, null, 10, true);
-        assertThat(admin.post("/api/admin/plans", planBody(code, null, null, true)).code()).isEqualTo("PLAN_CODE_TAKEN");
-        assertThat(admin.post("/api/admin/plans", planBody("Inválido!", null, null, true)).status()).isEqualTo(400);
+        UUID id = createPlan(admin, code, null, 10);
+        assertThat(admin.post("/api/admin/plans", planBody(code, null, null)).code()).isEqualTo("PLAN_CODE_TAKEN");
+        assertThat(admin.post("/api/admin/plans", planBody("Inválido!", null, null)).status()).isEqualTo(400);
 
         Map<String, Object> update = new HashMap<>();
-        update.put("terms", terms("Profissional", 5, 10, true));
+        update.put("terms", terms("Profissional", 5, 10));
         update.put("active", true);
         JsonNode updated = admin.put("/api/admin/plans/" + id, update).json();
         assertThat(updated.path("name").asString()).isEqualTo("Profissional");
@@ -299,22 +298,21 @@ class PlatformAdminIntegrationTest extends IntegrationTest {
         return body;
     }
 
-    private static Map<String, Object> terms(String name, Integer maxBarbers, Integer maxStaff, boolean whatsapp) {
+    private static Map<String, Object> terms(String name, Integer maxBarbers, Integer maxStaff) {
         Map<String, Object> terms = new HashMap<>();
         terms.put("name", name);
         terms.put("priceCents", 9900);
         terms.put("maxBarbers", maxBarbers);
         terms.put("maxStaffUsers", maxStaff);
-        terms.put("whatsappEnabled", whatsapp);
         return terms;
     }
 
-    private static Map<String, Object> planBody(String code, Integer maxBarbers, Integer maxStaff, boolean whatsapp) {
-        return Map.of("code", code, "terms", terms("Plano " + code, maxBarbers, maxStaff, whatsapp));
+    private static Map<String, Object> planBody(String code, Integer maxBarbers, Integer maxStaff) {
+        return Map.of("code", code, "terms", terms("Plano " + code, maxBarbers, maxStaff));
     }
 
-    private static UUID createPlan(ApiClient admin, String code, Integer maxBarbers, Integer maxStaff, boolean whatsapp) {
-        ApiClient.Response res = admin.post("/api/admin/plans", planBody(code, maxBarbers, maxStaff, whatsapp));
+    private static UUID createPlan(ApiClient admin, String code, Integer maxBarbers, Integer maxStaff) {
+        ApiClient.Response res = admin.post("/api/admin/plans", planBody(code, maxBarbers, maxStaff));
         assertThat(res.status()).as("%s", res.json()).isEqualTo(201);
         return UUID.fromString(res.json().path("id").asString());
     }

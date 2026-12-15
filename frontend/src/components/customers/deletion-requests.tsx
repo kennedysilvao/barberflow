@@ -85,7 +85,7 @@ function RequestRow({ request }: { request: DeletionRequest }) {
           trigger={<Button size="sm" variant="destructive" disabled={anonymize.isPending}>
             {anonymize.isPending && <Loader2 className="animate-spin" aria-hidden />} Excluir dados</Button>}
           title="Excluir os dados pessoais deste cliente?"
-          description="Nome, telefone, e-mail, nascimento, observações e autorização de WhatsApp serão apagados. O histórico de atendimentos continua, sem identificar a pessoa. Não é possível desfazer."
+          description="Nome, telefone, e-mail, nascimento e observações serão apagados. O histórico de atendimentos continua, sem identificar a pessoa. Não é possível desfazer."
           confirmLabel="Excluir dados"
           destructive
           onConfirm={erase}

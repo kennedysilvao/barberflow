@@ -4,9 +4,7 @@ import br.com.barberflow.audit.AuditService;
 import br.com.barberflow.shared.error.ApiException;
 import java.time.Clock;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -58,95 +56,52 @@ public class CustomerService {
     }
 
     @Transactional
-    public Customer create(CustomerProfile profile, boolean whatsappOptIn) {
-        customers.findByPhone(profile.phone()).ifPresent(existing -> {
-            throw phoneTaken();
-        });
+    public Customer create(CustomerProfile profile) {
+        if (profile.email() != null && customers.findByEmail(profile.email()).isPresent()) {
+            throw emailTaken();
+        }
         Customer customer = new Customer(profile);
-        customer.setWhatsappConsent(whatsappOptIn, ConsentSource.STAFF, clock.instant());
         customers.save(customer);
         audit.record("CUSTOMER_CREATED", "customer", customer.getId(), null);
         return customer;
     }
 
     @Transactional
-    public Customer update(UUID id, CustomerProfile profile, boolean whatsappOptIn) {
+    public Customer update(UUID id, CustomerProfile profile) {
         Customer customer = require(id);
         if (customer.isAnonymized()) {
             throw ApiException.unprocessable("CUSTOMER_ANONYMIZED",
                     "Os dados deste cliente foram excluídos e não podem ser editados.");
         }
-        if (customers.existsByPhoneAndIdNot(profile.phone(), id)) {
-            throw phoneTaken();
+        if (profile.email() != null && customers.existsByEmailAndIdNot(profile.email(), id)) {
+            throw emailTaken();
         }
-        boolean consentBefore = customer.isWhatsappOptIn();
         customer.update(profile);
-        customer.setWhatsappConsent(whatsappOptIn, ConsentSource.STAFF, clock.instant());
-        audit.record("CUSTOMER_UPDATED", "customer", id, consentBefore == whatsappOptIn ? null
-                : Map.of("whatsappOptIn", whatsappOptIn));
+        audit.record("CUSTOMER_UPDATED", "customer", id, null);
         return customer;
     }
 
     /**
-     * Cliente da página pública: localiza pelo telefone ou cadastra. Um cadastro
-     * existente não tem nome nem e-mail alterados (evita que terceiros, só com o
-     * telefone, renomeiem o cliente ou desviem os avisos dele); o e-mail só é
-     * preenchido se o cadastro ainda não tinha. O e-mail informado fica no próprio
-     * agendamento, para onde vão as notificações dele.
+     * Cliente da página pública: localiza pelo e-mail ou cadastra. Um cadastro
+     * existente não tem nome nem telefone alterados (evita que terceiros, só com o
+     * e-mail, mudem os dados do cliente).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Customer findOrCreateForOnlineBooking(String name, String phone, String email) {
-        Optional<Customer> existing = customers.findByPhone(phone);
-        Customer customer = existing.orElseGet(() ->
+        return customers.findByEmail(email).orElseGet(() ->
                 customers.saveAndFlush(new Customer(new CustomerProfile(name, phone, email, null, null))));
-        if (customer.getEmail() == null && email != null) {
-            customer.fillEmail(email);
-        }
-        return customer;
     }
 
     /**
-     * Exclui os dados pessoais do cliente (LGPD) e devolve o telefone que ele tinha,
-     * para que o chamador apague registros ligados ao número. Não audita: quem
-     * orquestra a exclusão registra o evento.
+     * Exclui os dados pessoais do cliente (LGPD). Não audita: quem orquestra a
+     * exclusão registra o evento.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<String> anonymize(Customer customer) {
-        String phone = customer.getPhone();
+    public void anonymize(Customer customer) {
         customer.anonymize(clock.instant());
-        return Optional.ofNullable(phone);
     }
 
-    /**
-     * Pedido de descadastro recebido pelo WhatsApp. A Meta pode omitir o nono dígito
-     * de celulares brasileiros; as duas formas são procuradas.
-     *
-     * @return o cliente cujo consentimento foi retirado, se havia algum
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<Customer> revokeWhatsappConsent(String waPhone) {
-        for (String candidate : phoneVariants(waPhone)) {
-            Optional<Customer> found = customers.findByPhone(candidate).filter(Customer::isWhatsappOptIn);
-            if (found.isPresent()) {
-                found.get().setWhatsappConsent(false, null, clock.instant());
-                return found;
-            }
-        }
-        return Optional.empty();
-    }
-
-    static List<String> phoneVariants(String waPhone) {
-        if (waPhone == null || !waPhone.matches("55[0-9]{10,11}")) {
-            return List.of();
-        }
-        if (waPhone.length() == 12) {
-            // 55 + DDD + 8 dígitos: o cadastro pode ter o 9 de celular.
-            return List.of(waPhone, waPhone.substring(0, 4) + "9" + waPhone.substring(4));
-        }
-        return List.of(waPhone);
-    }
-
-    private static ApiException phoneTaken() {
-        return ApiException.conflict("CUSTOMER_PHONE_TAKEN", "Já existe um cliente com este telefone.");
+    private static ApiException emailTaken() {
+        return ApiException.conflict("CUSTOMER_EMAIL_TAKEN", "Já existe um cliente com este e-mail.");
     }
 }

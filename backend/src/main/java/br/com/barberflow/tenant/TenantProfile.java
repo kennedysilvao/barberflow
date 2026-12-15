@@ -6,7 +6,6 @@ public record TenantProfile(
         String legalName,
         String cnpj,
         String phone,
-        String whatsapp,
         String email,
         String addressStreet,
         String addressNumber,

@@ -13,9 +13,5 @@ public enum SkipReason {
     /** O agendamento não existe mais. */
     NOT_FOUND,
     /** A barbearia está bloqueada pela plataforma. */
-    ACCOUNT_BLOCKED,
-    /** Histórico do envio pelo WhatsApp: o cliente não autorizou mensagens. Não é mais gerado. */
-    NO_CONSENT,
-    /** Histórico do envio pelo WhatsApp: o plano não incluía mensagens. Não é mais gerado. */
-    PLAN_RESTRICTED
+    ACCOUNT_BLOCKED
 }

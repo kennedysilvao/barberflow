@@ -82,7 +82,7 @@ Datas e horas de agendamento trafegam como horário local da barbearia (`yyyy-MM
 | Método | Caminho | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/api/customers?q&page&size` | `CUSTOMERS_MANAGE` | Busca por nome ou, se `q` tiver só dígitos, por telefone. Resposta `{items, page, size, total}` (máx. 100 por página) |
-| POST / GET / PUT | `/api/customers`, `/api/customers/{id}` | `CUSTOMERS_MANAGE` | Cadastra, detalha ou altera (nome, telefone, e-mail, nascimento, observações, consentimento de WhatsApp) |
+| POST / GET / PUT | `/api/customers`, `/api/customers/{id}` | `CUSTOMERS_MANAGE` | Cadastra, detalha ou altera (nome, telefone, e-mail, nascimento, observações). O telefone é só para contato e pode se repetir; o e-mail, quando informado, é único na barbearia |
 | GET | `/api/customers/{id}/appointments` | `CUSTOMERS_MANAGE` | Histórico de atendimentos do cliente (até 200) |
 | GET | `/api/appointments?from&to&barberId` | `APPOINTMENTS_OWN` | Agenda do período (máx. 42 dias). Sem `APPOINTMENTS_MANAGE`, só os do próprio barbeiro |
 | GET | `/api/appointments/{id}` | `APPOINTMENTS_OWN` | Detalhe, histórico de status e observações do cliente |
@@ -102,7 +102,7 @@ O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem
 | GET | `/api/public/barbershops/{slug}` | Nome, logo, regras, serviços ativos e barbeiros ativos que os realizam (sem telefones) |
 | GET | `/api/public/barbershops/{slug}/availability?serviceId&barberId&date` | Horários livres, respeitando antecedência mínima e limite de dias |
 | GET | `/api/public/barbershops/{slug}/media/{id}` | Só o logo e fotos de barbeiros ativos |
-| POST | `/api/public/barbershops/{slug}/appointments` | Agenda sem conta (nome, telefone e **e-mail obrigatório**, para onde vão os avisos do agendamento). Devolve o token de gestão **uma única vez** |
+| POST | `/api/public/barbershops/{slug}/appointments` | Agenda sem conta (nome, telefone para contato e **e-mail obrigatório**). O e-mail identifica o cliente: se já existir um cadastro com ele, é reaproveitado sem trocar nome nem telefone; os avisos vão para o e-mail do cadastro. Devolve o token de gestão **uma única vez** |
 | POST | `/api/public/appointments/lookup` | Consulta um agendamento pelo token (`{token}` no corpo) |
 | POST | `/api/public/appointments/cancel` | Cancela pelo token, dentro do prazo de cancelamento |
 
@@ -110,7 +110,7 @@ O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem
 
 | Código | HTTP | Quando |
 |---|---|---|
-| `CUSTOMER_PHONE_TAKEN` | 409 | Telefone já cadastrado na barbearia |
+| `CUSTOMER_EMAIL_TAKEN` | 409 | E-mail já cadastrado em outro cliente da barbearia |
 | `SLOT_UNAVAILABLE` | 409 | Horário ocupado (inclusive em corrida entre duas requisições) |
 | `BARBER_UNAVAILABLE` | 409 | Fora da jornada, em intervalo ou folga |
 | `CUSTOMER_OVERLAP` | 409 | O cliente já tem atendimento nesse horário |
@@ -124,36 +124,16 @@ O tenant é resolvido no servidor a partir do `slug`; nenhum ID de barbearia vem
 
 ## Endpoints (Fase 4)
 
-Nenhuma resposta contém o access token da Meta.
-
 | Método | Caminho | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/api/whatsapp` | `WHATSAPP_MANAGE` | Situação da integração: `NOT_CONFIGURED`, `PENDING`, `CONNECTED` ou `ERROR`; número, nome verificado, último erro |
-| GET / PUT | `/api/whatsapp/templates` | `WHATSAPP_MANAGE` | Nome e idioma do modelo de cada finalidade (`CONFIRMATION`, `REMINDER`, `CANCELLATION`, `RESCHEDULE`) |
-| POST | `/api/whatsapp/templates/check` | `WHATSAPP_MANAGE` | Consulta na Meta o status dos modelos configurados |
 | GET / PUT | `/api/notifications/preferences` | `NOTIFICATIONS_MANAGE` | E-mails ativos e antecedência dos dois lembretes (1 a 168 h) |
-| GET | `/api/notifications?status&page&size` | `NOTIFICATIONS_MANAGE` | Histórico: tipo, situação na fila, tentativas, motivo/erro (`deliveryStatus` só em envios antigos pelo WhatsApp) |
-| GET | `/api/admin/whatsapp?q` | SUPER_ADMIN | Barbearias com a situação do WhatsApp e falhas dos últimos 7 dias |
-| GET | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Configuração (IDs, `tokenConfigured`), modelos e falhas recentes |
-| PUT | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Grava Phone Number ID, WABA ID e token (opcional ao corrigir só os IDs) e valida na Meta |
-| POST | `/api/admin/whatsapp/{tenantId}/validate` | SUPER_ADMIN | Valida de novo credenciais e modelos |
-| DELETE | `/api/admin/whatsapp/{tenantId}` | SUPER_ADMIN | Desconecta e apaga as credenciais |
-| GET | `/api/webhooks/whatsapp` | público (Meta) | Verificação da URL (`hub.mode`, `hub.verify_token`, `hub.challenge`) |
-| POST | `/api/webhooks/whatsapp` | público, com assinatura `X-Hub-Signature-256` | Status de entrega e mensagens recebidas. Sem CSRF; 401 se a assinatura for inválida, 503 se o webhook não estiver configurado |
+| GET | `/api/notifications?status&page&size` | `NOTIFICATIONS_MANAGE` | Histórico: tipo, situação na fila, tentativas, motivo/erro |
 
 ### Códigos de erro novos
 
 | Código | HTTP | Quando |
 |---|---|---|
-| `PHONE_NUMBER_IN_USE` | 409 | O Phone Number ID já está conectado a outra barbearia |
-| `TOKEN_REQUIRED` | 422 | Primeira configuração sem access token |
-| `WHATSAPP_NOT_CONFIGURED` | 422 | Validar, verificar modelos ou desconectar sem integração |
-| `META_REQUEST_FAILED` | 422 | A Meta recusou a consulta de modelos (mensagem resumida, sem token) |
-| `INVALID_TEMPLATES` | 422 | Não foram informados os quatro modelos |
 | `INVALID_REMINDER`, `DUPLICATE_REMINDER` | 422 | Antecedência fora de 1 a 168 h, ou dois lembretes com a mesma antecedência |
-| `ENCRYPTION_NOT_CONFIGURED` | 503 | Servidor sem `APP_CREDENTIALS_KEY` |
-| `INVALID_SIGNATURE` | 401 | Webhook com assinatura ausente ou inválida |
-| `WEBHOOK_NOT_CONFIGURED` | 503 | Servidor sem `META_APP_SECRET` |
 
 ## Endpoints (Fase 5)
 
@@ -179,8 +159,8 @@ Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
 
 | Método | Caminho | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/api/admin/overview` | SUPER_ADMIN | Barbearias por situação e novas em 30 dias, assinaturas por situação, barbearias por plano, usuários e barbeiros ativos, agendamentos em 30 dias, WhatsApp por situação, falhas em 7 dias e as últimas barbearias |
-| GET | `/api/admin/tenants?q&status&page&size` | SUPER_ADMIN | Busca paginada por nome, slug ou e-mail (curingas `% _ \\` são ignorados). Cada linha traz assinatura, uso e situação do WhatsApp (`null` = não configurado) |
+| GET | `/api/admin/overview` | SUPER_ADMIN | Barbearias por situação e novas em 30 dias, assinaturas por situação, barbearias por plano, usuários e barbeiros ativos, agendamentos em 30 dias e as últimas barbearias |
+| GET | `/api/admin/tenants?q&status&page&size` | SUPER_ADMIN | Busca paginada por nome, slug ou e-mail (curingas `% _ \\` são ignorados). Cada linha traz assinatura e uso |
 | POST | `/api/admin/tenants` | SUPER_ADMIN | Cria a barbearia e o proprietário **sem senha**: ele recebe por e-mail um link (72 h) para defini-la. `planId` opcional (padrão: plano padrão) e `subscriptionStatus` obrigatório |
 | GET | `/api/admin/tenants/{id}` | SUPER_ADMIN | Detalhe: resumo, dados cadastrais, motivo e data do bloqueio, proprietários e uso × limites do plano |
 | PUT | `/api/admin/tenants/{id}` | SUPER_ADMIN | Edita os dados cadastrais (mesmo corpo de `PUT /api/tenant`; o slug não muda) |
@@ -190,12 +170,12 @@ Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
 | GET | `/api/admin/tenants/{id}/users` | SUPER_ADMIN | Vínculos da barbearia (nome, e-mail, perfil, situação, último acesso) |
 | POST | `/api/admin/tenants/{id}/owner-access` | SUPER_ADMIN | Reenvia ao proprietário o link para definir a senha (204) |
 | GET | `/api/admin/plans` | SUPER_ADMIN | Planos com a quantidade de barbearias em cada um |
-| POST | `/api/admin/plans` | SUPER_ADMIN | Cria (`code` imutável + `terms`: nome, descrição, preço informativo, máx. de barbeiros, máx. de acessos, WhatsApp) |
+| POST | `/api/admin/plans` | SUPER_ADMIN | Cria (`code` imutável + `terms`: nome, descrição, preço informativo, máx. de barbeiros, máx. de acessos) |
 | PUT | `/api/admin/plans/{id}` | SUPER_ADMIN | Edita `terms` e `active` |
 | POST | `/api/admin/plans/{id}/default` | SUPER_ADMIN | Define o plano usado em novos cadastros |
 | GET | `/api/plan` | `TENANT_SETTINGS_MANAGE` | Plano, situação, datas e uso × limites da própria barbearia (sem observações internas) |
 
-**Limites.** Valem só para o que é novo: cadastrar ou reativar barbeiro, convidar ou reativar acesso. Os acessos contam vínculos ativos e convites pendentes, incluindo o proprietário. Nada que já existe é desativado. Plano sem WhatsApp faz as mensagens serem descartadas com motivo `PLAN_RESTRICTED`; barbearia bloqueada, com `ACCOUNT_BLOCKED`.
+**Limites.** Valem só para o que é novo: cadastrar ou reativar barbeiro, convidar ou reativar acesso. Os acessos contam vínculos ativos e convites pendentes, incluindo o proprietário. Nada que já existe é desativado. Notificações de barbearia bloqueada são descartadas com motivo `ACCOUNT_BLOCKED`.
 
 **Cobrança.** Não há gateway nem cobrança automática. Preço, situação e datas são controlados manualmente pela plataforma. A situação da assinatura é informativa; o que libera ou bloqueia o acesso é a situação da barbearia.
 
@@ -217,12 +197,10 @@ Datas no fuso da barbearia, `yyyy-MM-dd`, inclusivas. Período de até 366 dias.
 |---|---|---|---|
 | POST | `/api/public/appointments/data-deletion` | pública (token) | Corpo `{ "token" }` (o mesmo do link de gestão). Registra o pedido de exclusão do cliente e responde **202**. Repetir não cria outro pedido. Token desconhecido → 404. Limite de 10 pedidos por IP por hora |
 | GET | `/api/privacy/requests?status` | `CUSTOMER_DATA_ERASE` (proprietário) | Pedidos de exclusão da barbearia (`PENDING`, `COMPLETED`, `REJECTED`; sem filtro, os 200 mais recentes) |
-| POST | `/api/privacy/customers/{customerId}/anonymize` | `CUSTOMER_DATA_ERASE` | Exclui os dados pessoais do cliente: nome vira "Cliente removido"; telefone, e-mail, nascimento, observações e autorização de WhatsApp são apagados, assim como observações e motivos do cliente nos agendamentos. A conversa do WhatsApp é esquecida. Conclui o pedido pendente ou registra um pedido da equipe. Os agendamentos ficam, sem dados pessoais, para os indicadores |
+| POST | `/api/privacy/customers/{customerId}/anonymize` | `CUSTOMER_DATA_ERASE` | Exclui os dados pessoais do cliente: nome vira "Cliente removido"; telefone, e-mail, nascimento e observações são apagados, assim como observações e motivos do cliente nos agendamentos. Conclui o pedido pendente ou registra um pedido da equipe. Os agendamentos ficam, sem dados pessoais, para os indicadores |
 | POST | `/api/privacy/requests/{id}/reject` | `CUSTOMER_DATA_ERASE` | Recusa um pedido pendente com motivo obrigatório (até 300 caracteres), ex.: obrigação legal de guarda |
 
 `customer.phone` passou a poder ser `null` (cliente anonimizado), e o cliente ganhou `anonymizedAt`. Cliente anonimizado não pode ser editado nem receber novos agendamentos da equipe.
-
-**Descadastro pelo WhatsApp.** Uma mensagem recebida com `SAIR`, `PARAR`, `STOP`, `DESCADASTRAR`, `PARAR DE RECEBER` ou `CANCELAR MENSAGENS` (texto ou botão, sem diferença de acento ou maiúsculas) retira a autorização do cliente com aquele telefone e cancela os envios pendentes. O texto é lido só em memória.
 
 **Limite geral.** Cada usuário autenticado tem até 600 requisições por minuto em toda a API (`app.security.api-rate-limit`). Acima disso: **429** `TOO_MANY_REQUESTS` com o header `Retry-After` (segundos).
 

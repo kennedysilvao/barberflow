@@ -25,7 +25,7 @@ export function PlanCard() {
       </CardHeader>
       <CardContent>
         {isPending ? <Skeleton className="h-16 w-full" /> : data && (
-          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-lg border px-3 py-2">
               <dt className="text-xs text-muted-foreground">Barbeiros ativos</dt>
               <dd className="font-medium tabular-nums">{usageText(data.limits.activeBarbers, data.limits.maxBarbers)}</dd>
@@ -33,10 +33,6 @@ export function PlanCard() {
             <div className="rounded-lg border px-3 py-2">
               <dt className="text-xs text-muted-foreground">Acessos da equipe</dt>
               <dd className="font-medium tabular-nums">{usageText(data.limits.staffUsers, data.limits.maxStaffUsers)}</dd>
-            </div>
-            <div className="rounded-lg border px-3 py-2">
-              <dt className="text-xs text-muted-foreground">WhatsApp automático</dt>
-              <dd className="font-medium">{data.limits.whatsappEnabled ? "Incluído" : "Não incluído"}</dd>
             </div>
           </dl>
         )}

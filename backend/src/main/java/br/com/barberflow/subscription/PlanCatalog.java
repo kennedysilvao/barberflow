@@ -180,7 +180,6 @@ public class PlanCatalog {
         d.put("code", p.getCode());
         d.put("maxBarbers", p.getMaxBarbers());
         d.put("maxStaffUsers", p.getMaxStaffUsers());
-        d.put("whatsappEnabled", p.isWhatsappEnabled());
         d.put("active", p.isActive());
         return d;
     }

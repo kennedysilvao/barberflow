@@ -4,13 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.barberflow.support.ApiClient;
 import br.com.barberflow.support.IntegrationTest;
-import br.com.barberflow.support.MetaStub;
-import br.com.barberflow.whatsapp.WebhookSignature;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,14 +16,12 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * LGPD: pedido de exclusão pelo link do cliente, anonimização pela barbearia,
- * recusa fundamentada, descadastro pelo WhatsApp e limpeza por prazo.
+ * recusa fundamentada e limpeza por prazo.
  */
 class PrivacyIntegrationTest extends IntegrationTest {
 
     @Autowired
     private RetentionJob retention;
-
-    private final HttpClient http = HttpClient.newHttpClient();
 
     @Test
     void customerAsksThroughTheLinkAndTheOwnerErasesThePersonalData() {
@@ -78,11 +69,9 @@ class PrivacyIntegrationTest extends IntegrationTest {
         JsonNode customer = shop.owner().get("/api/customers/" + customerId).json();
         assertThat(customer.path("name").asString()).isEqualTo("Cliente removido");
         assertThat(customer.path("phone").isNull()).isTrue();
-        assertThat(customer.path("whatsappOptIn").asBoolean()).isFalse();
         assertThat(customer.path("anonymizedAt").isNull()).isFalse();
         Map<String, Object> row = ownerJdbc().queryForMap("select * from appointments where id = ?::uuid", appointment);
         assertThat(row.get("notes")).isNull();
-        assertThat(row.get("contact_email")).isNull();
         assertThat(customer.path("email").isNull()).isTrue();
         assertThat(row.get("manage_token_hash")).isNull();
         assertThat(row.get("price_cents")).isNotNull();
@@ -150,39 +139,6 @@ class PrivacyIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void replyingSairOnWhatsAppRevokesTheConsent() throws Exception {
-        Shop shop = openShop();
-        MetaStub.Account account = connectWhatsApp(superAdmin(), shop.tenant().tenantId());
-        UUID full = createOptedInCustomer(shop.owner(), "Com Nono Dígito");
-        UUID shortForm = createOptedInCustomer(shop.owner(), "Sem Nono Dígito");
-        UUID chatty = createOptedInCustomer(shop.owner(), "Só Conversa");
-        String fullPhone = phoneOf(full);
-        String shortPhone = phoneOf(shortForm);
-        String withoutNine = shortPhone.substring(0, 4) + shortPhone.substring(5);
-
-        assertThat(inbound(account, fullPhone, "text", "  Sair ")).isEqualTo(200);
-        assertThat(inbound(account, withoutNine, "button", "PARAR DE RECEBER")).isEqualTo(200);
-        assertThat(inbound(account, phoneOf(chatty), "text", "Quero sair mais cedo amanhã")).isEqualTo(200);
-
-        assertThat(optIn(full)).isFalse();
-        assertThat(optIn(shortForm)).isFalse();
-        assertThat(optIn(chatty)).isTrue();
-        assertThat(ownerJdbc().queryForObject("select count(*) from audit_logs where tenant_id = ? "
-                        + "and action = 'CUSTOMER_CONSENT_REVOKED' and details ->> 'source' = 'WHATSAPP'",
-                Integer.class, shop.tenant().tenantId())).isEqualTo(2);
-        // O texto recebido não fica guardado em lugar nenhum.
-        assertThat(ownerJdbc().queryForObject("select count(*) from audit_logs where details::text ilike '%sair%'",
-                Integer.class)).isZero();
-
-        // Outra barbearia com o mesmo cliente não é afetada (o número da barbearia decide).
-        Shop other = openShop();
-        ApiClient.Response sameCustomer = other.owner().post("/api/customers",
-                Map.of("name", "Mesmo Cliente", "phone", fullPhone.substring(2), "whatsappOptIn", true));
-        assertThat(sameCustomer.status()).isEqualTo(201);
-        assertThat(optIn(UUID.fromString(sameCustomer.json().path("id").asString()))).isTrue();
-    }
-
-    @Test
     void retentionRemovesOnlyWhatIsPastItsDeadline() {
         Shop shop = openShop();
         UUID tenant = shop.tenant().tenantId();
@@ -190,13 +146,6 @@ class PrivacyIntegrationTest extends IntegrationTest {
         Instant old = now.minus(Duration.ofDays(400));
         Instant veryOld = now.minus(Duration.ofDays(6 * 365));
         var jdbc = ownerJdbc();
-        jdbc.update("insert into whatsapp_conversations (id, tenant_id, phone, last_inbound_at) values (?, ?, ?, ?), (?, ?, ?, ?)",
-                UUID.randomUUID(), tenant, "5511900000001", java.sql.Timestamp.from(old),
-                UUID.randomUUID(), tenant, "5511900000002", java.sql.Timestamp.from(now));
-        jdbc.update("insert into whatsapp_messages (id, tenant_id, reference_id, purpose, template_name, language, status, created_at) "
-                        + "values (?, ?, ?, 'REMINDER', 't', 'pt_BR', 'SENT', ?), (?, ?, ?, 'REMINDER', 't', 'pt_BR', 'SENT', ?)",
-                UUID.randomUUID(), tenant, UUID.randomUUID(), java.sql.Timestamp.from(old),
-                UUID.randomUUID(), tenant, UUID.randomUUID(), java.sql.Timestamp.from(now));
         jdbc.update("insert into audit_logs (id, tenant_id, action, created_at) values (?, ?, 'OLD_EVENT', ?), (?, ?, 'NEW_EVENT', ?)",
                 UUID.randomUUID(), tenant, java.sql.Timestamp.from(veryOld), UUID.randomUUID(), tenant,
                 java.sql.Timestamp.from(now));
@@ -209,11 +158,8 @@ class PrivacyIntegrationTest extends IntegrationTest {
                 UUID.randomUUID(), tenant, UUID.randomUUID().toString().getBytes(), java.sql.Timestamp.from(old));
 
         Map<String, Integer> removed = retention.purge(now);
-        assertThat(removed.get("conversations")).isGreaterThanOrEqualTo(1);
         assertThat(removed.get("auditLogs")).isGreaterThanOrEqualTo(1);
 
-        assertThat(count("select count(*) from whatsapp_conversations where tenant_id = ?", tenant)).isEqualTo(1);
-        assertThat(count("select count(*) from whatsapp_messages where tenant_id = ?", tenant)).isEqualTo(1);
         assertThat(count("select count(*) from audit_logs where tenant_id = ? and action in ('OLD_EVENT', 'NEW_EVENT')",
                 tenant)).isEqualTo(1);
         assertThat(count("select count(*) from password_reset_tokens where user_id = ?", shop.tenant().ownerUserId()))
@@ -234,39 +180,11 @@ class PrivacyIntegrationTest extends IntegrationTest {
         return email;
     }
 
-    private String phoneOf(UUID customer) {
-        return ownerJdbc().queryForObject("select phone from customers where id = ?", String.class, customer);
-    }
-
-    private boolean optIn(UUID customer) {
-        return Boolean.TRUE.equals(ownerJdbc().queryForObject("select whatsapp_opt_in from customers where id = ?",
-                Boolean.class, customer));
-    }
-
-    private int inbound(MetaStub.Account account, String from, String type, String text) throws Exception {
-        String content = type.equals("text")
-                ? "\"text\":{\"body\":\"" + text + "\"}"
-                : "\"button\":{\"text\":\"" + text + "\",\"payload\":\"stop\"}";
-        String body = """
-                {"object":"whatsapp_business_account","entry":[{"id":"%s","changes":[{"field":"messages","value":{
-                  "messaging_product":"whatsapp",
-                  "metadata":{"display_phone_number":"551140000000","phone_number_id":"%s"},
-                  "messages":[{"from":"%s","id":"wamid.%s","timestamp":"%d","type":"%s",%s}]}}]}]}
-                """.formatted(account.businessAccountId(), account.phoneNumberId(), from, UUID.randomUUID(),
-                Instant.now().getEpochSecond(), type, content);
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/webhooks/whatsapp"))
-                .header("Content-Type", "application/json")
-                .header("X-Hub-Signature-256", WebhookSignature.sign(body.getBytes(StandardCharsets.UTF_8), META_APP_SECRET))
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
-                .build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode();
-    }
-
     private static String bookingPath(String slug) {
         return "/api/public/barbershops/" + slug + "/appointments";
     }
 
-    private static Map<String, Object> onlineBooking(Shop shop, LocalDate date, String time, String name, String phone,
+    private Map<String, Object> onlineBooking(Shop shop, LocalDate date, String time, String name, String phone,
                                                      String notes) {
         Map<String, Object> body = new HashMap<>();
         body.put("serviceId", shop.serviceId());
@@ -275,7 +193,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
         body.put("time", time);
         body.put("name", name);
         body.put("phone", phone);
-        body.put("email", "cliente.online@teste.com");
+        body.put("email", unique("cliente") + "@teste.com");
         body.put("notes", notes);
         body.put("requestId", UUID.randomUUID());
         return body;

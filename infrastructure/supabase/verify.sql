@@ -34,5 +34,5 @@ SELECT 'anon e authenticated sem privilégio em nenhuma tabela',
            WHERE table_schema = 'public' AND grantee IN ('anon', 'authenticated'))
 
 UNION ALL
-SELECT 'migrations aplicadas até a V9',
-       EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '9' AND success);
+SELECT 'migrations aplicadas até a V10',
+       EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '10' AND success);

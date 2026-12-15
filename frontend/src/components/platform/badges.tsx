@@ -1,4 +1,4 @@
-import { ToneBadge, type Tone } from "@/components/whatsapp/badges";
+import { ToneBadge, type Tone } from "@/components/ui/tone-badge";
 import { SUBSCRIPTION_LABEL, type SubscriptionStatus, TENANT_STATUS_LABEL, type TenantStatus } from "@/lib/platform";
 
 export function TenantStatusBadge({ status }: { status: TenantStatus }) {

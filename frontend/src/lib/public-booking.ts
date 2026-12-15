@@ -26,7 +26,6 @@ export interface PublicBarbershop {
   description: string | null;
   logoUrl: string | null;
   phone: string | null;
-  whatsapp: string | null;
   address: {
     street: string | null;
     number: string | null;

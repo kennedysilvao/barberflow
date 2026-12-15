@@ -78,12 +78,11 @@ public class PlanAdminController {
             @Size(max = 500, message = "Use no máximo 500 caracteres.") String description,
             @Min(value = 0, message = "Preço inválido.") @Max(value = 100_000_000, message = "Preço inválido.") Integer priceCents,
             @Min(value = 1, message = "Use de 1 a 1000, ou deixe sem limite.") @Max(value = 1000, message = "Use de 1 a 1000, ou deixe sem limite.") Integer maxBarbers,
-            @Min(value = 1, message = "Use de 1 a 1000, ou deixe sem limite.") @Max(value = 1000, message = "Use de 1 a 1000, ou deixe sem limite.") Integer maxStaffUsers,
-            @NotNull Boolean whatsappEnabled) {
+            @Min(value = 1, message = "Use de 1 a 1000, ou deixe sem limite.") @Max(value = 1000, message = "Use de 1 a 1000, ou deixe sem limite.") Integer maxStaffUsers) {
 
         PlanTerms toTerms() {
             return new PlanTerms(Normalize.text(name), Normalize.text(description), priceCents, maxBarbers,
-                    maxStaffUsers, whatsappEnabled);
+                    maxStaffUsers);
         }
     }
 
@@ -96,11 +95,11 @@ public class PlanAdminController {
     public record UpdatePlanRequest(@NotNull @Valid Terms terms, @NotNull Boolean active) {}
 
     public record PlanResponse(UUID id, String code, String name, String description, Integer priceCents,
-                               Integer maxBarbers, Integer maxStaffUsers, boolean whatsappEnabled, boolean defaultPlan,
+                               Integer maxBarbers, Integer maxStaffUsers, boolean defaultPlan,
                                boolean active, long tenants) {
         static PlanResponse of(SubscriptionPlan p, long tenants) {
             return new PlanResponse(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getPriceCents(),
-                    p.getMaxBarbers(), p.getMaxStaffUsers(), p.isWhatsappEnabled(), p.isDefaultPlan(), p.isActive(),
+                    p.getMaxBarbers(), p.getMaxStaffUsers(), p.isDefaultPlan(), p.isActive(),
                     tenants);
         }
     }

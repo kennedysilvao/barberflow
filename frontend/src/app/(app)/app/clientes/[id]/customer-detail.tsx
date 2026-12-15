@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Cake, Mail, MessageCircle, Pencil, Phone, ShieldOff, UserX } from "lucide-react";
+import { ArrowLeft, Cake, Mail, Pencil, Phone, ShieldOff, UserX } from "lucide-react";
 import { toast } from "sonner";
 import { StatusPill } from "@/components/appointments/status-pill";
 import { CustomerDialog } from "@/components/customers/customer-dialog";
@@ -74,7 +74,7 @@ export function CustomerDetail({ id }: { id: string }) {
               <ConfirmDialog
                 trigger={<Button variant="outline" className="text-destructive" disabled={anonymize.isPending}><UserX aria-hidden /> Excluir dados pessoais</Button>}
                 title="Excluir os dados pessoais deste cliente?"
-                description="Nome, telefone, e-mail, nascimento, observações e autorização de WhatsApp serão apagados, e os links de agendamento deixam de funcionar. O histórico de atendimentos continua, sem identificar a pessoa. Não é possível desfazer."
+                description="Nome, telefone, e-mail, nascimento e observações serão apagados, e os links de agendamento deixam de funcionar. O histórico de atendimentos continua, sem identificar a pessoa. Não é possível desfazer."
                 confirmLabel="Excluir dados"
                 destructive
                 onConfirm={erase}
@@ -101,11 +101,6 @@ export function CustomerDetail({ id }: { id: string }) {
             )}
             {customer.email && <p className="flex items-center gap-2"><Mail className="size-4 text-muted-foreground" aria-hidden />{customer.email}</p>}
             {customer.birthDate && <p className="flex items-center gap-2"><Cake className="size-4 text-muted-foreground" aria-hidden />{formatLocalDate(`${customer.birthDate}T00:00:00`)}</p>}
-            <p className="flex items-start gap-2"><MessageCircle className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
-              {customer.whatsappOptIn
-                ? `Autorizou mensagens pelo WhatsApp em ${formatInstantDate(customer.whatsappOptInAt!)} (${customer.whatsappOptInSource === "ONLINE_BOOKING" ? "agendamento online" : "informado à equipe"}).`
-                : "Não autorizou mensagens pelo WhatsApp."}
-            </p>
             {customer.notes && <p className="rounded-lg bg-muted/60 p-3">{customer.notes}</p>}
           </CardContent>
         </Card>

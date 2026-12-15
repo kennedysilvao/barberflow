@@ -5,8 +5,7 @@ import java.util.Optional;
 
 /**
  * Telefones brasileiros normalizados em E.164 sem o "+": 55 + DDD + número
- * (12 ou 13 dígitos). É o formato usado pela API do WhatsApp e a chave para
- * evitar cadastros duplicados.
+ * (12 ou 13 dígitos). Servem apenas para contato com o cliente.
  */
 public final class Phones {
 

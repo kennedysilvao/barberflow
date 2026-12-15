@@ -7,8 +7,6 @@ import { api } from "@/lib/api";
 
 export type NotificationKind = "CONFIRMATION" | "REMINDER" | "CANCELLATION" | "RESCHEDULE";
 export type OutboxStatus = "PENDING" | "PROCESSING" | "SENT" | "FAILED" | "SKIPPED";
-/** Só em envios antigos pelo WhatsApp (status informado pela Meta). */
-export type DeliveryStatus = "ERROR" | "ACCEPTED" | "SENT" | "DELIVERED" | "READ" | "FAILED";
 
 export interface NotificationPreferences {
   confirmation: boolean;
@@ -32,8 +30,6 @@ export interface NotificationItem {
   appointmentId: string;
   appointmentStartsAt: string | null;
   customerName: string | null;
-  deliveryStatus: DeliveryStatus | null;
-  deliveryUpdatedAt: string | null;
 }
 
 export interface NotificationPage {
@@ -59,9 +55,6 @@ const SKIP_LABEL: Record<string, string> = {
   NO_EMAIL: "Cliente sem e-mail cadastrado",
   NOT_FOUND: "Agendamento não encontrado",
   ACCOUNT_BLOCKED: "Barbearia bloqueada na plataforma",
-  // Motivos de envios antigos pelo WhatsApp.
-  NO_CONSENT: "Cliente sem autorização para WhatsApp",
-  PLAN_RESTRICTED: "O plano não inclui WhatsApp",
 };
 
 /** Situação de uma notificação em linguagem simples. */
@@ -71,12 +64,7 @@ export function notificationLabel(item: NotificationItem): { label: string; tone
   if (item.status === "PENDING" || item.status === "PROCESSING") {
     return { label: item.attempts > 0 || item.detail ? "Aguardando nova tentativa" : "Na fila", tone: "wait" };
   }
-  switch (item.deliveryStatus) {
-    case "READ": return { label: "Lida", tone: "ok" };
-    case "DELIVERED": return { label: "Entregue", tone: "ok" };
-    case "FAILED": return { label: "Não entregue", tone: "bad" };
-    default: return { label: "Enviada", tone: "ok" };
-  }
+  return { label: "Enviada", tone: "ok" };
 }
 
 export function notificationDetail(item: NotificationItem): string | null {

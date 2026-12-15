@@ -62,10 +62,8 @@ openssl rand -hex 32
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` | `smtp.resend.com` / `resend` / chave de API do Resend (use uma chave só para este ambiente) |
 | `MAIL_FROM` | `BarberFlow <onboarding@resend.dev>` enquanto o domínio não estiver verificado. **Atenção:** com esse remetente de teste, o Resend só entrega para o e-mail dono da conta. Os avisos de agendamento aos clientes (confirmação, lembretes etc.) só chegam a outros endereços depois de verificar um domínio no Resend e usar um remetente desse domínio; até lá, eles aparecem como falha no histórico de **Notificações** |
 | `APP_BOOTSTRAP_ADMIN_EMAIL` | seu e-mail (vira o primeiro SUPER_ADMIN) |
-| `APP_CREDENTIALS_KEY` | `openssl rand -base64 32` (necessária só para conectar o WhatsApp) |
-| `META_APP_SECRET` / `META_WEBHOOK_VERIFY_TOKEN` | vazios, se não for testar o WhatsApp |
 
-3. Aguarde o deploy. Na primeira inicialização, o Flyway aplica as migrations V1 a V8 no Supabase. O log deve mostrar `Successfully applied 8 migrations` e `Started BarberflowApplication`. Anote a URL do serviço, por exemplo `https://barberflow-backend.onrender.com`.
+3. Aguarde o deploy. Na primeira inicialização, o Flyway aplica no Supabase as migrations que faltam (até a V10). O log deve mostrar `Successfully applied N migrations` (ou `Schema "public" is up to date`) e `Started BarberflowApplication`. Anote a URL do serviço, por exemplo `https://barberflow-backend.onrender.com`.
 4. Conferência: `https://<backend>.onrender.com/actuator/health` responde `{"status":"UP"}`, e `https://<backend>.onrender.com/api/auth/csrf` responde **404**, porque está sem o segredo.
 
 O `sslmode=require` criptografa a conexão com o banco. Para validar também o certificado, baixe o certificado do Supabase (*Project Settings → Database → SSL*) e use `sslmode=verify-full`. Isso exige incluir o arquivo na imagem e fica para a produção.
@@ -88,7 +86,6 @@ O `sslmode=require` criptografa a conexão com o banco. Para validar também o c
    - faça um agendamento pela página pública;
    - cadastre uma segunda barbearia e confirme que uma não vê os dados da outra;
    - peça a recuperação de senha e confirme que o e-mail chega (para o e-mail dono da conta no Resend).
-4. WhatsApp (opcional): a URL do webhook na Meta é `https://<site>.netlify.app/api/webhooks/whatsapp`. Ela passa pelo proxy, que repassa o corpo sem alteração, então a assinatura HMAC continua válida. Veja [whatsapp.md](whatsapp.md).
 
 ## Problemas comuns
 

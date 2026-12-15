@@ -51,12 +51,6 @@ public class SubscriptionService {
                 });
     }
 
-    /** O plano inclui mensagens automáticas pelo WhatsApp? Sem assinatura, mantém o comportamento anterior. */
-    @Transactional(readOnly = true)
-    public boolean whatsappAllowed() {
-        return current().map(c -> c.plan().isWhatsappEnabled()).orElse(true);
-    }
-
     private static ApiException limitReached(String message) {
         return ApiException.unprocessable("PLAN_LIMIT_REACHED",
                 message + " Fale com o suporte do BarberFlow para mudar de plano.");

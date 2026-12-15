@@ -73,10 +73,6 @@ public class Appointment extends TenantScopedEntity {
     @Column(name = "manage_token_hash")
     private byte[] manageTokenHash;
 
-    /** E-mail informado na página pública; as notificações deste agendamento vão para ele. */
-    @Column(name = "contact_email", length = 254)
-    private String contactEmail;
-
     /** Quando o horário foi definido pela última vez (criação ou remarcação). */
     @Column(name = "schedule_changed_at", nullable = false)
     private Instant scheduleChangedAt;
@@ -136,18 +132,13 @@ public class Appointment extends TenantScopedEntity {
         this.manageTokenHash = hash;
     }
 
-    void useContactEmail(String email) {
-        this.contactEmail = email;
-    }
-
     /**
      * Exclusão de dados do cliente (LGPD): apaga textos livres que podem identificá-lo
-     * e o e-mail de contato, e invalida o link de gestão. Horário, serviço e valor
+     * e invalida o link de gestão. Horário, serviço e valor
      * ficam para o histórico.
      */
     void eraseCustomerData() {
         this.notes = null;
-        this.contactEmail = null;
         if (cancelledBy == Actor.CUSTOMER) {
             this.cancellationReason = null;
         }
@@ -170,10 +161,4 @@ public class Appointment extends TenantScopedEntity {
     public Instant getCancelledAt() { return cancelledAt; }
     public UUID getCreatedBy() { return createdBy; }
     public Instant getScheduleChangedAt() { return scheduleChangedAt; }
-    public String getContactEmail() { return contactEmail; }
-
-    /** Para onde vão as notificações: o e-mail da reserva online ou o do cadastro do cliente. */
-    public String notificationEmail(String customerEmail) {
-        return contactEmail != null ? contactEmail : customerEmail;
-    }
 }

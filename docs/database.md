@@ -52,8 +52,8 @@ Todas com RLS e FKs compostas. A migration cria a extensão `btree_gist` (extens
 
 | Tabela | Descrição |
 |---|---|
-| `customers` | Nome, telefone `55DDDNÚMERO` (CHECK, único por barbearia), e-mail em minúsculas, nascimento, observações. Consentimento de WhatsApp: `whatsapp_opt_in`, data e origem (`ONLINE_BOOKING` ou `STAFF`), com CHECK de consistência |
-| `appointments` | Cliente, barbeiro, serviço, início/fim (`timestamptz`), **cópia** de nome, preço e duração do serviço no momento do agendamento, status, origem (`STAFF`/`ONLINE`), observações, dados do cancelamento, `idempotency_key` (única por barbearia), `manage_token_hash` (SHA-256, único), `contact_email` (V9) |
+| `customers` | Nome, telefone `55DDDNÚMERO` (CHECK; só para contato, pode se repetir desde a V10), e-mail em minúsculas (único por barbearia desde a V10), nascimento, observações |
+| `appointments` | Cliente, barbeiro, serviço, início/fim (`timestamptz`), **cópia** de nome, preço e duração do serviço no momento do agendamento, status, origem (`STAFF`/`ONLINE`), observações, dados do cancelamento, `idempotency_key` (única por barbearia), `manage_token_hash` (SHA-256, único) |
 | `appointment_status_history` | Criação, mudanças de status, remarcações (horário e barbeiro anteriores) e edições, com quem fez (equipe ou cliente) e motivo |
 
 **Conflito de horário garantido pelo banco:**
@@ -72,10 +72,7 @@ Todas com RLS. `appointments` ganhou `schedule_changed_at` (quando o horário fo
 
 | Tabela | Descrição |
 |---|---|
-| `whatsapp_integrations` | Uma por barbearia: status, método (`MANUAL`/`EMBEDDED_SIGNUP`), Phone Number ID (único entre barbearias), WABA ID, **token criptografado** (`bytea`, AES-256-GCM), número e nome verificados, datas de conexão e validação, último erro. CHECK: desconectada não guarda token nem IDs |
-| `whatsapp_templates` | Nome e idioma do modelo por finalidade, com o status lido na Meta |
-| `whatsapp_messages` | Uma linha por notificação enviada: modelo, `wamid` (ID da Meta, único), status de entrega, tentativas, código e título do erro. **Não guarda texto nem telefone** |
-| `whatsapp_conversations` | Telefone e horário da última mensagem recebida (janela de 24 h). Sem conteúdo |
+| `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages`, `whatsapp_conversations` | Integração com o WhatsApp. Removidas na V10 |
 | `notification_preferences` | Mensagens ativas e antecedência dos lembretes (em minutos, múltiplos de 60, de 1 h a 7 dias) |
 | `notification_outbox` | Fila: agendamento, tipo, `dedup_key` (única por barbearia), horário esperado, status (`PENDING`, `PROCESSING`, `SENT`, `FAILED`, `SKIPPED`), tentativas, próxima tentativa, reserva (`lease_until`), motivo/erro. Índices parciais para a fila |
 
@@ -89,7 +86,7 @@ Todas com RLS. `appointments` ganhou `schedule_changed_at` (quando o horário fo
 | Tabela | Conteúdo |
 |---|---|
 | `tenants` (novas colunas) | `status_reason` (motivo do bloqueio) e `status_changed_at` |
-| `subscription_plans` | Global, sem `tenant_id` nem RLS (`@GlobalEntity`): código único e imutável, nome, descrição, preço informativo, `max_barbers` e `max_staff_users` (1–1000 ou sem limite), `whatsapp_enabled`, `is_default` (índice único parcial: um só padrão; o padrão precisa estar ativo), `active`. Semente: "Padrão", sem limites |
+| `subscription_plans` | Global, sem `tenant_id` nem RLS (`@GlobalEntity`): código único e imutável, nome, descrição, preço informativo, `max_barbers` e `max_staff_users` (1–1000 ou sem limite), `is_default` (índice único parcial: um só padrão; o padrão precisa estar ativo), `active`. Semente: "Padrão", sem limites |
 | `tenant_subscriptions` | Uma por barbearia (`tenant_id` único, RLS): plano, situação (`TRIAL`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`), início, fim do teste, pago até e observações internas. Barbearias existentes receberam o plano padrão como `ACTIVE` |
 
 ## Row Level Security
@@ -105,9 +102,9 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## V7 — Privacidade (Fase 7)
 
-- `customers.phone` passa a aceitar `NULL`, só para clientes anonimizados (`customers_phone_required_ck`); nova coluna `anonymized_at`, e `customers_anonymized_ck` garante que um cliente anonimizado não guarda telefone, e-mail, nascimento, observações nem autorização de WhatsApp.
+- `customers.phone` passa a aceitar `NULL`, só para clientes anonimizados (`customers_phone_required_ck`); nova coluna `anonymized_at`, e `customers_anonymized_ck` garante que um cliente anonimizado não guarda telefone, e-mail, nascimento, observações nem (até a V10) autorização de WhatsApp.
 - `data_deletion_requests`: `tenant_id`, `customer_id` (FK composta), `source` (`CUSTOMER_LINK`, `STAFF`), `status` (`PENDING`, `COMPLETED`, `REJECTED`), `requested_at`, `resolved_at`, `resolved_by`, `resolution_note` (até 300). Índice único parcial: no máximo um pedido pendente por cliente. RLS com a política `tenant_isolation`.
-- Índices para a limpeza por prazo: `whatsapp_messages(created_at)`, `audit_logs(created_at)`, `whatsapp_conversations(last_inbound_at)`.
+- Índices para a limpeza por prazo: `audit_logs(created_at)` e, até a V10, os das tabelas do WhatsApp.
 
 ## V8 — Proteção em Postgres gerenciado
 
@@ -117,6 +114,13 @@ WITH CHECK (app_is_system() OR tenant_id = app_current_tenant())
 
 ## V9 — Notificações por e-mail
 
-- `appointments.contact_email` (até 254, minúsculo por *check constraint*): e-mail informado pelo cliente na página pública. As notificações daquele agendamento vão para ele; agendamentos da equipe usam `customers.email`. Fica no agendamento, e não no cadastro, para que quem agenda com o telefone de um cliente existente não troque o e-mail dele. O cadastro recebe esse e-mail só se ainda não tinha um.
+- `appointments.contact_email` (removida na V10; até 254, minúsculo por *check constraint*): e-mail informado pelo cliente na página pública. As notificações daquele agendamento vão para ele; agendamentos da equipe usam `customers.email`. Fica no agendamento, e não no cadastro, para que quem agenda com o telefone de um cliente existente não troque o e-mail dele. O cadastro recebe esse e-mail só se ainda não tinha um.
 - A anonimização (LGPD) apaga `contact_email` junto com as observações do agendamento.
 - `notification_outbox.last_error` ganha o motivo `NO_EMAIL` (cliente sem e-mail). `NO_CONSENT` e `PLAN_RESTRICTED` ficam só no histórico dos envios antigos pelo WhatsApp.
+
+## V10 — Remoção do WhatsApp
+
+- Apaga as tabelas `whatsapp_integrations`, `whatsapp_templates`, `whatsapp_messages` e `whatsapp_conversations`, e os descartes `NO_CONSENT` e `PLAN_RESTRICTED` da `notification_outbox`.
+- Remove o consentimento de WhatsApp de `customers` (`whatsapp_opt_in`, `_at`, `_source` e `customers_opt_in_ck`), `tenants.whatsapp` e `subscription_plans.whatsapp_enabled`. `customers_anonymized_ck` é recriada sem a autorização.
+- O telefone do cliente passa a ser só contato: sai `customers_phone_uk`. Entra `customers_email_uk` (`tenant_id`, `email`), que identifica o cliente no agendamento online. Se já houver e-mails repetidos na barbearia, o cadastro mais antigo fica com o e-mail e os outros ficam sem.
+- Sai `appointments.contact_email`. Antes, o e-mail informado na reserva vai para o cadastro do cliente que não tinha e-mail, se nenhum outro cliente da barbearia o usa. Os avisos passam a ir sempre para `customers.email`.

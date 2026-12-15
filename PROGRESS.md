@@ -12,6 +12,7 @@
 | 7. Qualidade e lançamento | ✅ Concluída | 2026-12-12 |
 | Ambiente de testes gratuito (Netlify + Render + Supabase) | 🟡 Código pronto; falta criar as contas e publicar | 2026-12-13 |
 | Notificações por e-mail (no lugar do WhatsApp) | ✅ Concluída | 2026-12-14 |
+| Remoção do WhatsApp (telefone só para contato) | ✅ Concluída | 2026-12-14 |
 
 ## Fase 1 — Fundação (2026-12-12)
 
@@ -321,8 +322,53 @@ Pedido do proprietário do produto: o cliente passa a receber a confirmação do
 - **Resend em modo de teste:** com o remetente `onboarding@resend.dev`, o Resend só entrega ao dono da conta. Para os clientes receberem os e-mails, é preciso verificar um domínio e ajustar `MAIL_FROM` (ver `docs/deployment-free.md`).
 - Link de gestão (consultar e cancelar) ainda não vai nos e-mails: o token só existe em hash. Incluí-lo exige guardá-lo cifrado ou gerar um novo no envio.
 - Sem link de descadastro nos e-mails: o cliente pede à barbearia.
-- Decidir se o módulo WhatsApp será removido ou reativado como segundo canal.
-- Verificação visual manual das telas alteradas (Notificações, WhatsApp, reserva pública).
+- ~~Decidir se o módulo WhatsApp será removido ou reativado como segundo canal.~~ Removido (ver a seção seguinte).
+- Verificação visual manual das telas alteradas (Notificações, reserva pública).
+
+## Remoção do WhatsApp; telefone só para contato (2026-12-14)
+
+Pedido do proprietário do produto: tirar o WhatsApp do projeto. O telefone do cliente continua sendo informado, mas serve apenas para contato. Decidido junto:
+- o **e-mail** passa a identificar o cliente no agendamento online (um cliente por e-mail em cada barbearia);
+- o telefone continua **obrigatório** (reserva online e cadastro pela equipe) e validado como telefone brasileiro;
+- a busca de clientes por telefone fica;
+- os dados de WhatsApp gravados no banco são **apagados**.
+
+**Entregue**
+- Flyway V10:
+  - apaga as tabelas `whatsapp_*`, o consentimento de WhatsApp dos clientes, `tenants.whatsapp` e `subscription_plans.whatsapp_enabled`;
+  - troca `customers_phone_uk` por `customers_email_uk`; e-mails repetidos ficam com o cadastro mais antigo;
+  - remove `appointments.contact_email`, levando o e-mail da reserva para o cadastro que não tinha um.
+- Backend:
+  - removidos o módulo `whatsapp` (conexão, modelos, webhooks, "SAIR"), `SecretCipher`, a permissão `WHATSAPP_MANAGE`, a rota pública `/api/webhooks/**`, `APP_CREDENTIALS_KEY` e as variáveis `META_*`;
+  - reserva online: localiza o cliente pelo e-mail e nunca troca nome nem telefone de um cadastro existente; o limite de 5 reservas por hora passa a ser por e-mail (`bookings-per-email`);
+  - cadastro pela equipe: `CUSTOMER_EMAIL_TAKEN` (409) no lugar de `CUSTOMER_PHONE_TAKEN`; telefone repetido é aceito;
+  - os avisos vão sempre para o e-mail do cadastro;
+  - planos, painel da plataforma, histórico de notificações e retenção sem os campos e prazos do WhatsApp; `ProductionReadiness` só avisa sobre SMTP de testes.
+- Frontend:
+  - removidas as páginas WhatsApp (barbearia e plataforma) e os itens do menu;
+  - cliente sem a caixa de autorização; a lista mostra o e-mail no lugar da coluna WhatsApp;
+  - barbearia sem o campo WhatsApp; a página pública mostra só o telefone;
+  - planos e painel da plataforma sem WhatsApp; textos de login, privacidade e reserva ajustados ("Telefone: apenas para a barbearia falar com você").
+- Infra e docs: `.env.example`, composes, `render.yaml` e `verify.sql` (agora até a V10); `docs/whatsapp.md` apagado; arquitetura, API, banco, segurança, variáveis, implantação e testes atualizados.
+
+**Testes:** 198 testes no backend, todos passando. Saíram 17 testes: os do WhatsApp (integração, regras, cifra) e o do "SAIR". Novos casos cobrem e-mail único com telefone repetido, identidade por e-mail na reserva online e o limite por e-mail. Frontend: typecheck, lint e build sem erros.
+
+**Ponta a ponta:** 27 verificações OK contra a stack em containers, com o backend apontando para o Mailpit só durante o teste:
+- a V10 rodou sobre o banco local com dados;
+- permissões, API e página pública sem WhatsApp; webhook não é mais público;
+- mesmo e-mail com outro telefone reaproveita o cliente sem trocar o telefone; mesmo telefone com outro e-mail cria outro cliente;
+- 409 para e-mail repetido; busca por telefone; confirmações recebidas;
+- limite por e-mail; isolamento entre barbearias;
+- páginas antigas do WhatsApp respondem 404.
+
+A configuração do Resend foi restaurada no fim.
+
+**Problemas encontrados e resolvidos**
+- As rodadas do roteiro esgotaram o limite de 10 reservas por IP/hora (todas as chamadas vêm do mesmo IP). O backend local foi reiniciado para zerar os limites em memória, e o roteiro rodou uma vez do início.
+
+**Pendências**
+- A V10 roda no Supabase na próxima inicialização do backend no Render (apaga os dados de WhatsApp de lá, se houver). Depois, rodar `infrastructure/supabase/verify.sql`.
+- Verificação visual manual das telas alteradas (clientes, barbearia, planos, painel da plataforma, reserva pública).
 
 ## Decisões registradas
 - Perfis/permissões em enum + matriz em código, em vez de tabelas `roles`/`permissions` (ver `docs/architecture.md`).
@@ -332,7 +378,7 @@ Pedido do proprietário do produto: o cliente passa a receber a confirmação do
 - `SCHEDULE_MANAGE` removida: jornada é parte de `BARBERS_MANAGE`; funcionamento é `TENANT_SETTINGS_MANAGE`.
 - Barbeiros e serviços são desativados, nunca excluídos (preserva o histórico da Fase 3).
 - Imagens processadas e guardadas no PostgreSQL (`media_files`) no MVP.
-- Consentimento de WhatsApp: caixa opcional e desmarcada; nunca revogado por omissão em uma nova reserva.
+- Consentimento de WhatsApp: caixa opcional e desmarcada; nunca revogado por omissão em uma nova reserva. (Removido com o WhatsApp em 2026-12-14.)
 - Cliente cancela pelo link; remarca pela equipe.
 - A equipe pode marcar em qualquer múltiplo de 5 min, sem antecedência mínima; o cliente segue a grade e as regras.
 - Concluído continua ocupando o horário; cancelado e falta liberam.
@@ -360,3 +406,4 @@ Pedido do proprietário do produto: o cliente passa a receber a confirmação do
 - Avisos aos clientes por e-mail (SMTP), não mais pelo WhatsApp; e-mail obrigatório na reserva online (2026-12-14).
 - E-mail da reserva online guardado no agendamento (`contact_email`), sem sobrescrever o cadastro de cliente já existente.
 - Avisos sobre o próprio agendamento não pedem caixa de consentimento (execução de contrato); o consentimento de WhatsApp fica só como registro.
+- WhatsApp removido (2026-12-14): os avisos são só por e-mail, o telefone do cliente serve apenas para contato (pode se repetir), e o e-mail identifica o cliente no agendamento online.

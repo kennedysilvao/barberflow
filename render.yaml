@@ -68,9 +68,3 @@ services:
 
       - key: APP_BOOTSTRAP_ADMIN_EMAIL
         sync: false
-      - key: APP_CREDENTIALS_KEY
-        sync: false
-      - key: META_APP_SECRET
-        sync: false
-      - key: META_WEBHOOK_VERIFY_TOKEN
-        sync: false

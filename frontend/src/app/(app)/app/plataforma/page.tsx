@@ -26,14 +26,11 @@ function Overview() {
       {isPending && <Skeleton className="h-96 w-full" />}
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-3">
             <Tile label="Barbearias ativas" value={data.tenantsByStatus.ACTIVE ?? 0}
               hint={`${data.tenantsByStatus.BLOCKED ?? 0} bloqueadas · ${data.tenantsLast30Days} novas em 30 dias`} />
             <Tile label="Acessos ativos" value={data.activeUsers} hint={`${data.activeBarbers} barbeiros ativos`} />
             <Tile label="Agendamentos (30 dias)" value={data.appointmentsLast30Days} hint="Criados nos últimos 30 dias" />
-            <Tile label="WhatsApp conectado" value={data.whatsappByStatus.CONNECTED ?? 0}
-              hint={`${data.whatsappByStatus.ERROR ?? 0} com erro · ${data.whatsappFailuresLast7Days} falhas em 7 dias`}
-              alert={(data.whatsappByStatus.ERROR ?? 0) > 0 || data.whatsappFailuresLast7Days > 0} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">

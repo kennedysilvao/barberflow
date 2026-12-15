@@ -27,7 +27,6 @@ const schema = z.object({
   legalName: optional(160),
   cnpj: z.string().trim().refine((v) => v === "" || v.replace(/\D/g, "").length === 14, "CNPJ deve ter 14 dígitos."),
   phone: optional(20),
-  whatsapp: optional(20),
   email: z.string().trim().refine((v) => v === "" || z.email().safeParse(v).success, "E-mail inválido."),
   postalCode: z.string().trim().refine((v) => v === "" || /^\d{5}-?\d{3}$/.test(v), "CEP inválido."),
   addressStreet: optional(160),
@@ -46,7 +45,6 @@ function toValues(t: Tenant): Values {
     legalName: t.legalName ?? "",
     cnpj: t.cnpj ?? "",
     phone: t.phone ?? "",
-    whatsapp: t.whatsapp ?? "",
     email: t.email ?? "",
     postalCode: t.postalCode ?? "",
     addressStreet: t.addressStreet ?? "",
@@ -66,7 +64,6 @@ function toInput(v: Values): TenantProfileInput {
     legalName: n(v.legalName),
     cnpj: n(v.cnpj),
     phone: n(v.phone),
-    whatsapp: n(v.whatsapp),
     email: n(v.email),
     postalCode: n(v.postalCode),
     addressStreet: n(v.addressStreet),
@@ -164,9 +161,8 @@ export default function BarbershopPage() {
                 <CardHeader>
                   <CardTitle>Contato</CardTitle>
                 </CardHeader>
-                <CardContent className="grid gap-4 pt-4 sm:grid-cols-3">
+                <CardContent className="grid gap-4 pt-4 sm:grid-cols-2">
                   <FormField label="Telefone" type="tel" registration={register("phone")} error={formState.errors.phone} />
-                  <FormField label="WhatsApp" type="tel" registration={register("whatsapp")} error={formState.errors.whatsapp} />
                   <FormField label="E-mail" type="email" registration={register("email")} error={formState.errors.email} />
                 </CardContent>
               </Card>

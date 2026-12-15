@@ -11,7 +11,6 @@ export interface Tenant {
   legalName: string | null;
   cnpj: string | null;
   phone: string | null;
-  whatsapp: string | null;
   email: string | null;
   addressStreet: string | null;
   addressNumber: string | null;

@@ -107,10 +107,6 @@ app:
     bootstrap-admin-email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     bootstrap-admin-name: ${APP_BOOTSTRAP_ADMIN_NAME:Administrador da plataforma}
   security:
-    # Chave AES-256 (32 bytes em Base64) para criptografar credenciais externas (token da Meta).
-    credentials-key: ${APP_CREDENTIALS_KEY:}
-    # Rotação: chave anterior, só durante a troca (os tokens são recifrados na inicialização).
-    credentials-key-previous: ${APP_CREDENTIALS_KEY_PREVIOUS:}
     # Backend separado do frontend (Netlify → Render): segredo compartilhado com o proxy
     # do Next.js. Vazio = desligado (servidor único atrás do Caddy). Ver TrustedProxyFilter.
     proxy-secret: ${APP_PROXY_SECRET:}
@@ -139,8 +135,6 @@ app:
     request-window: 1h
     retention-enabled: ${APP_RETENTION_ENABLED:true}
     retention-cron: "0 30 3 * * *"
-    whatsapp-messages: 365d
-    conversations: 30d
     finished-outbox: 90d
     expired-tokens: 30d
     audit-logs: 1825d
@@ -153,20 +147,11 @@ app:
     browse-window: 5m
     # Marcações online.
     bookings-per-ip: 10
-    bookings-per-phone: 5
+    bookings-per-email: 5
     booking-window: 1h
     # Link de gestão do cliente (consulta e cancelamento).
     lookups-per-ip: 30
     lookup-window: 10m
-  # Cloud API do WhatsApp (Meta). Ver docs/whatsapp.md.
-  whatsapp:
-    graph-base-url: ${META_GRAPH_BASE_URL:https://graph.facebook.com}
-    graph-api-version: ${META_GRAPH_API_VERSION:v23.0}
-    # App Secret do app da Meta (assinatura dos webhooks) e token de verificação da URL.
-    app-secret: ${META_APP_SECRET:}
-    webhook-verify-token: ${META_WEBHOOK_VERIFY_TOKEN:}
-    connect-timeout: 5s
-    read-timeout: 15s
   notifications:
     jobs-enabled: ${APP_NOTIFICATION_JOBS_ENABLED:true}
     dispatch-interval: PT5S

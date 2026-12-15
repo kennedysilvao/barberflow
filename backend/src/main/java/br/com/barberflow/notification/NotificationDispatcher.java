@@ -133,7 +133,7 @@ public class NotificationDispatcher {
 
     private static String recipient(AppointmentView view) {
         return view.customer() == null || view.customer().isAnonymized() ? null
-                : view.appointment().notificationEmail(view.customer().getEmail());
+                : view.customer().getEmail();
     }
 
     private SkipReason skipReason(OutboxEntry entry, AppointmentView view, Instant now) {
